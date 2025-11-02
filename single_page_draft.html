@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Customizable Live Scoreboard</title>
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Custom CSS for a clean, full-screen layout and fixed control panel */
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f0f4f8; /* Light gray background for the overall page */
+            display: flex;
+            min-height: 100vh;
+            margin: 0;
+            overflow-x: hidden;
+            /* In OBS Mode, this ensures the scoreboard is centered/full-screen */
+            align-items: center;
+        }
+
+        /* Scoreboard Styling */
+        #scoreboard {
+            flex-grow: 1;
+            padding: 3rem;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            transition: background-color 0.5s, color 0.5s;
+        }
+
+        /* Control Panel Styling */
+        #control-panel {
+            /* Since we are now in a vertical stack, this should be full width */
+            width: 100%; 
+            min-width: 100%;
+            max-height: 60vh; /* Allow it to take up to 60% of viewport height if needed */
+            overflow-y: auto;
+            background-color: #1e293b; /* Dark slate background */
+            color: white;
+            padding: 1.5rem;
+            /* Box shadow adjusted for bottom placement */
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2); 
+        }
+
+        /* Specific style for the individual data boxes (Text, Scores, Timer) */
+        .score-box {
+            min-width: 100px;
+            min-height: 80px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 0.5rem; /* Large rounded corners */
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1);
+            line-height: 1;
+            padding: 30px; 
+            /* Background color applied by JS (state.boxBgColor) */
+        }
+        
+        /* New style for the row wrappers (containers for multiple score boxes) */
+        .row-container {
+            border-radius: 0.5rem; /* Large rounded corners for the wrapper */
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1);
+            padding: 0.5rem; /* Small internal padding to expose the row background color */
+        }
+        
+        /* Ensure the main container doesn't overflow when control panel is hidden */
+        .obs-mode #scoreboard {
+            padding: 0;
+            height: 100vh;
+            width: 100vw;
+        }
+        /* Hide elements that shouldn't be visible in OBS mode */
+        .obs-mode #control-panel {
+            display: none !important;
+        }
+
+    </style>
+</head>
+<!-- UPDATED: Using flex-col to force vertical stacking on all screen sizes -->
+<body class="flex-col">
+
+    <!-- 1. SCOREBOARD DISPLAY (Now TOP) -->
+    <div id="scoreboard" style="background-color: #3b82f6; color: #000000;"> 
+        <div class="max-w-4xl w-full mx-auto p-4 md:p-8">
+
+            <!-- Row 1: Message for the event - This is an individual element -->
+            <div id="display-eventMessage" class="score-box mb-6 text-center text-xl md:text-2xl font-semibold tracking-wider">
+                Message for the event
+            </div>
+
+            <!-- Row 2: Main Score Line -->
+            <!-- EDITED: Using new 'row-container' class for the wrapper -->
+            <div class="row-container flex justify-center items-stretch space-x-3 md:space-x-5 mb-4 md:mb-6">
+
+                <!-- Home Team Name - Individual element (.score-box) -->
+                <div id="display-homeName" class="score-box flex-1 min-w-0 text-lg md:text-3xl font-bold uppercase overflow-hidden whitespace-nowrap text-ellipsis">
+                    Home Team
+                </div>
+
+                <!-- Home Score - Individual element (.score-box) -->
+                <div id="display-homeScore" class="score-box w-16 md:w-24 text-4xl md:text-6xl font-extrabold">
+                    0
+                </div>
+
+                <!-- Timer - Individual element (.score-box) -->
+                <div id="display-timer" class="score-box flex-1 text-2xl md:text-5xl font-mono font-black tracking-wider min-w-[150px]">
+                    00:00
+                </div>
+
+                <!-- Away Score - Individual element (.score-box) -->
+                <div id="display-awayScore" class="score-box w-16 md:w-24 text-4xl md:text-6xl font-extrabold">
+                    0
+                </div>
+
+                <!-- Away Team Name - Individual element (.score-box) -->
+                <div id="display-awayName" class="score-box flex-1 min-w-0 text-lg md:text-3xl font-bold uppercase overflow-hidden whitespace-nowrap text-ellipsis">
+                    Away Team
+                </div>
+
+            </div>
+
+            <!-- Row 3: Descriptions & 'vs' -->
+            <!-- EDITED: Using new 'row-container' class for the wrapper -->
+            <div class="row-container flex justify-center items-center space-x-3 md:space-x-5 mb-6 md:mb-8 text-sm md:text-lg font-medium">
+                <!-- Home Description - Individual element (.score-box) -->
+                <div id="display-homeDesc" class="score-box flex-1">
+                    Home Team Description
+                </div>
+                <!-- 'vs' - Individual element (.score-box) -->
+                <div class="score-box font-black text-xl md:text-2xl">vs</div>
+                <!-- Away Description - Individual element (.score-box) -->
+                <div id="display-awayDesc" class="score-box flex-1">
+                    Away Team Description
+                </div>
+            </div>
+
+            <!-- Row 4: Bottom Text - This is an individual element -->
+            <div id="display-bottomText" class="score-box text-center text-sm md:text-base font-medium tracking-wider">
+                HMH.Live.radio.NWU
+            </div>
+
+        </div>
+    </div>
+
+    <!-- 2. CONTROL PANEL (Now BOTTOM) -->
+    <div id="control-panel">
+        <h2 class="text-xl font-bold mb-4 border-b border-blue-500 pb-2">Scoreboard Control</h2>
+
+        <!-- Color Customization -->
+        <div class="mb-6 p-4 rounded-lg bg-slate-700 shadow-md">
+            <h3 class="font-semibold mb-3 text-blue-300 border-b border-slate-600 pb-2">Display Colors</h3>
+            
+            <div class="flex items-center mb-3">
+                <label for="bg-color-input" class="w-1/2 text-sm">Main Background Color:</label>
+                <input type="color" id="bg-color-input" value="#3b82f6" onchange="handleColorChange('bg', this.value)" class="w-1/2 h-8 rounded-md cursor-pointer">
+            </div>
+            
+            <!-- NEW ROW CONTAINER COLOR INPUT -->
+            <div class="flex items-center mb-3">
+                <label for="row-color-input" class="w-1/2 text-sm">Row Container Color:</label>
+                <input type="color" id="row-color-input" value="#dddddd" onchange="handleColorChange('row', this.value)" class="w-1/2 h-8 rounded-md cursor-pointer">
+            </div>
+
+            <!-- ELEMENT BOX COLOR INPUT -->
+            <div class="flex items-center mb-3">
+                <label for="box-color-input" class="w-1/2 text-sm">Element Box Color:</label>
+                <input type="color" id="box-color-input" value="#ffffff" onchange="handleColorChange('box', this.value)" class="w-1/2 h-8 rounded-md cursor-pointer">
+            </div>
+
+            <!-- OPACITY SLIDER (Affects ONLY the Main Background) -->
+            <div class="flex items-center mb-3">
+                <label for="bg-opacity-input" class="w-1/2 text-sm">Background Opacity:</label>
+                <input type="range" id="bg-opacity-input" min="0" max="1" step="0.05" value="1" oninput="handleOpacityChange(this.value)" class="w-1/2">
+            </div>
+
+            <div class="flex items-center">
+                <label for="text-color-input" class="w-1/2 text-sm">Text Color:</label>
+                <!-- UPDATED: Default value is now black -->
+                <input type="color" id="text-color-input" value="#000000" onchange="handleColorChange('text', this.value)" class="w-1/2 h-8 rounded-md cursor-pointer">
+            </div>
+        </div>
+
+        <!-- Timer Controls -->
+        <div class="mb-6 p-4 rounded-lg bg-slate-700 shadow-md">
+            <h3 class="font-semibold mb-3 text-blue-300 border-b border-slate-600 pb-2">Timer Control (MM:SS)</h3>
+            <div class="flex space-x-2 mb-3">
+                <input type="number" id="timer-minutes" placeholder="MM" min="0" max="99" value="45" class="w-1/3 p-1 rounded bg-slate-800 text-white text-center text-sm">
+                <input type="number" id="timer-seconds" placeholder="SS" min="0" max="59" value="00" class="w-1/3 p-1 rounded bg-slate-800 text-white text-center text-sm">
+                <button onclick="setInitialTime()" class="w-1/3 bg-blue-500 hover:bg-blue-700 text-white text-xs font-bold py-1 px-1 rounded-lg transition duration-150">SET</button>
+            </div>
+            <div class="flex space-x-2">
+                <button onclick="startTimer()" id="start-btn" class="flex-1 bg-green-500 hover:bg-green-700 text-white font-bold py-2 rounded-lg transition duration-150">START</button>
+                <button onclick="stopTimer()" id="stop-btn" disabled class="flex-1 bg-yellow-500 hover:bg-yellow-700 text-white font-bold py-2 rounded-lg transition duration-150 opacity-50 cursor-not-allowed">STOP</button>
+                <button onclick="resetTimer()" class="flex-1 bg-red-500 hover:bg-red-700 text-white font-bold py-2 rounded-lg transition duration-150">RESET</button>
+            </div>
+        </div>
+
+        <!-- Score Controls - REFINED LAYOUT -->
+        <div class="mb-6 p-4 rounded-lg bg-slate-700 shadow-md">
+            <h3 class="font-semibold mb-3 text-blue-300 border-b border-slate-600 pb-2">Score Updates</h3>
+            <div class="space-y-3">
+                <div class="flex items-center space-x-2">
+                    <span class="flex-1 text-sm" id="home-score-label">Home Score:</span>
+                    <button onclick="handleScoreChange('home', 1)" class="w-10 bg-green-600 hover:bg-green-800 text-white font-bold py-1 rounded-lg">+</button>
+                    <button onclick="handleScoreChange('home', -1)" class="w-10 bg-red-600 hover:bg-red-800 text-white font-bold py-1 rounded-lg">-</button>
+                </div>
+                <div class="flex items-center space-x-2">
+                    <span class="flex-1 text-sm" id="away-score-label">Away Score:</span>
+                    <button onclick="handleScoreChange('away', 1)" class="w-10 bg-green-600 hover:bg-green-800 text-white font-bold py-1 rounded-lg">+</button>
+                    <button onclick="handleScoreChange('away', -1)" class="w-10 bg-red-600 hover:bg-red-800 text-white font-bold py-1 rounded-lg">-</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Text Customization (Dynamic Inputs) - REORGANIZED -->
+        <div class="p-4 rounded-lg bg-slate-700 shadow-md space-y-4">
+            <h3 class="text-lg font-bold text-blue-300 border-b border-slate-600 pb-2">Text Customization</h3>
+
+            <!-- Group 1: Game Details -->
+            <div>
+                <h4 class="text-sm font-semibold mb-2 text-slate-300">Game Details</h4>
+                <label class="block mb-2">
+                    <span class="text-xs font-medium">Event Message (Top):</span>
+                    <input type="text" id="eventMessage-input" oninput="handleTextUpdate('eventMessage', this.value)" class="w-full mt-1 p-1 rounded bg-slate-800 text-white text-sm" value="Message for the event">
+                </label>
+                <label class="block">
+                    <span class="text-xs font-medium">Bottom Text/Source:</span>
+                    <input type="text" id="bottomText-input" oninput="handleTextUpdate('bottomText', this.value)" class="w-full mt-1 p-1 rounded bg-slate-800 text-white text-sm" value="HMH.Live.radio.NWU">
+                </label>
+            </div>
+
+            <!-- Group 2: Home Team -->
+            <div>
+                <h4 class="text-sm font-semibold mb-2 text-slate-300">Home Team</h4>
+                <label class="block mb-2">
+                    <span class="text-xs font-medium">Home Team Name:</span>
+                    <input type="text" id="homeName-input" oninput="handleTextUpdate('homeName', this.value)" class="w-full mt-1 p-1 rounded bg-slate-800 text-white text-sm" value="Home Team">
+                </label>
+                <label class="block">
+                    <span class="text-xs font-medium">Home Description:</span>
+                    <input type="text" id="homeDesc-input" oninput="handleTextUpdate('homeDesc', this.value)" class="w-full mt-1 p-1 rounded bg-slate-800 text-white text-sm" value="Home Team Description">
+                </label>
+            </div>
+
+            <!-- Group 3: Away Team -->
+            <div>
+                <h4 class="text-sm font-semibold mb-2 text-slate-300">Away Team</h4>
+                <label class="block mb-2">
+                    <span class="text-xs font-medium">Away Team Name:</span>
+                    <input type="text" id="awayName-input" oninput="handleTextUpdate('awayName', this.value)" class="w-full mt-1 p-1 rounded bg-slate-800 text-white text-sm" value="Away Team">
+                </label>
+                <label class="block">
+                    <span class="text-xs font-medium">Away Description:</span>
+                    <input type="text" id="awayDesc-input" oninput="handleTextUpdate('awayDesc', this.value)" class="w-full mt-1 p-1 rounded bg-slate-800 text-white text-sm" value="Away Team Description">
+                </label>
+            </div>
+        </div>
+        
+        <!-- NEW: Broadcast Tools -->
+        <div class="mt-6 p-4 rounded-lg bg-slate-700 shadow-md space-y-4">
+            <h3 class="text-lg font-bold text-blue-300 border-b border-slate-600 pb-2">Broadcast Tools</h3>
+            <button onclick="copyObsLink()" id="copy-link-btn" class="w-full bg-indigo-500 hover:bg-indigo-700 text-white font-bold py-2 rounded-lg transition duration-150 flex items-center justify-center">
+                <span id="copy-text">Copy OBS Overlay Link</span>
+            </button>
+        </div>
+        <!-- END NEW: Broadcast Tools -->
+
+    </div>
+
+    <!-- 3. JAVASCRIPT LOGIC -->
+    <script>
+        // Global state object
+        let state = {
+            homeName: "Home Team",
+            awayName: "Away Team",
+            homeScore: 0,
+            awayScore: 0,
+            eventMessage: "Message for the event",
+            homeDesc: "Home Team Description",
+            awayDesc: "Away Team Description",
+            bottomText: "HMH.Live.radio.NWU",
+            timerSeconds: 0,
+            timerRunning: false,
+            timerInterval: null,
+            bgColor: "#3b82f6",
+            boxBgColor: "#ffffff",
+            // NEW: Separate color for the row wrappers
+            rowBgColor: "#dddddd", 
+            bgOpacity: 1.0, 
+            textColor: "#000000"
+        };
+
+        const $ = (id) => document.getElementById(id);
+        const STORAGE_KEY = 'SCOREBOARD_STATE'; // Key for localStorage persistence
+        const RETRY_DELAY_MS = 1000;
+        const MAX_RETRIES = 5;
+
+        // --- Data Persistence and Synchronization ---
+
+        function saveStateToLocalStorage() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            } catch (e) {
+                console.error("Could not save state to localStorage", e);
+            }
+        }
+
+        function loadStateFromLocalStorage() {
+            try {
+                const savedState = localStorage.getItem(STORAGE_KEY);
+                if (savedState) {
+                    const parsedState = JSON.parse(savedState);
+                    // Only merge basic properties, avoiding overwriting complex ones like interval ID
+                    Object.keys(parsedState).forEach(key => {
+                        if (key in state && key !== 'timerInterval') {
+                            state[key] = parsedState[key];
+                        }
+                    });
+                    return true;
+                }
+                return false;
+            } catch (e) {
+                console.error("Could not load state from localStorage", e);
+                return false;
+            }
+        }
+
+        /**
+         * Updates control panel inputs to reflect the state (used after loading from local storage).
+         */
+        function updateControlPanelInputs() {
+            // Text Inputs
+            $('eventMessage-input').value = state.eventMessage;
+            $('homeName-input').value = state.homeName;
+            $('awayName-input').value = state.awayName;
+            $('homeDesc-input').value = state.homeDesc;
+            $('awayDesc-input').value = state.awayDesc;
+            $('bottomText-input').value = state.bottomText;
+            
+            // Color and Opacity Inputs
+            $('bg-color-input').value = state.bgColor;
+            $('box-color-input').value = state.boxBgColor;
+            $('row-color-input').value = state.rowBgColor; // NEW
+            $('text-color-input').value = state.textColor;
+            $('bg-opacity-input').value = state.bgOpacity;
+
+            // Timer inputs based on state.timerSeconds
+            const minutes = Math.floor(state.timerSeconds / 60);
+            const seconds = state.timerSeconds % 60;
+            $('timer-minutes').value = minutes;
+            $('timer-seconds').value = seconds;
+        }
+
+        /**
+         * Handles the storage event when data is changed in another window (like the control panel).
+         */
+        function handleStorageChange(event) {
+            if (event.key === STORAGE_KEY && window.location.hash === '#obs-mode') {
+                loadStateFromLocalStorage();
+                updateDisplay(false); // Update display but DO NOT save state (to avoid loop)
+            }
+        }
+
+        // --- Helper Functions ---
+
+        /**
+         * Helper function to convert a hex color and alpha value to an RGBA string.
+         */
+        function hexToRgba(hex, alpha) {
+            hex = hex.replace(/^#/, '');
+            const bigint = parseInt(hex, 16);
+            const r = (bigint >> 16) & 255;
+            const g = (bigint >> 8) & 255;
+            const b = bigint & 255;
+            return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+        }
+
+
+        /**
+         * Converts total seconds into MM:SS format.
+         */
+        function formatTime(totalSeconds) {
+            const hours = Math.floor(totalSeconds / 3600);
+            const minutes = Math.floor((totalSeconds % 3600) / 60);
+            const seconds = totalSeconds % 60;
+
+            const pad = (num) => String(num).padStart(2, '0');
+            
+            if (hours > 0) {
+                 return `${pad(hours)}:${pad(minutes)}:${pad(seconds)}`;
+            } else {
+                 return `${pad(minutes)}:${pad(seconds)}`;
+            }
+        }
+
+        /**
+         * Updates the Scoreboard display based on the current state and saves state if required.
+         * @param {boolean} [shouldSave=true] - Whether to save the state to localStorage.
+         */
+        function updateDisplay(shouldSave = true) {
+            // Update Text/Numbers
+            $('display-homeName').textContent = state.homeName;
+            $('display-awayName').textContent = state.awayName;
+            $('display-homeScore').textContent = state.homeScore;
+            $('display-awayScore').textContent = state.awayScore;
+            $('display-eventMessage').textContent = state.eventMessage;
+            $('display-homeDesc').textContent = state.homeDesc;
+            $('display-awayDesc').textContent = state.awayDesc;
+            $('display-bottomText').textContent = state.bottomText;
+            $('display-timer').textContent = formatTime(state.timerSeconds);
+            
+            // Update Labels in Control Panel (only runs in control mode)
+            if ($('home-score-label')) {
+                $('home-score-label').textContent = `${state.homeName} Score:`;
+                $('away-score-label').textContent = `${state.awayName} Score:`;
+            }
+
+
+            // --- Update Colors ---
+            const scoreboardEl = $('scoreboard');
+            // 1. Apply Main Background Color with Opacity
+            scoreboardEl.style.backgroundColor = hexToRgba(state.bgColor, state.bgOpacity);
+            // 2. Apply Text Color to the whole scoreboard container
+            scoreboardEl.style.color = state.textColor;
+
+            // 3. Apply Element Box Background Color to all individual elements
+            const scoreBoxes = document.querySelectorAll('.score-box');
+            scoreBoxes.forEach(box => {
+                box.style.backgroundColor = hexToRgba(state.boxBgColor, 1.0); 
+            });
+            
+            // NEW: 4. Apply Row Container Background Color to the wrapper rows
+            const rowContainers = document.querySelectorAll('.row-container');
+            rowContainers.forEach(container => {
+                container.style.backgroundColor = hexToRgba(state.rowBgColor, 1.0); 
+            });
+
+
+            // Update Timer Control Buttons state (only runs in control mode)
+            if ($('start-btn')) {
+                $('start-btn').disabled = state.timerRunning;
+                $('stop-btn').disabled = !state.timerRunning;
+                $('start-btn').classList.toggle('opacity-50', state.timerRunning);
+                $('start-btn').classList.toggle('cursor-not-allowed', state.timerRunning);
+                $('stop-btn').classList.toggle('opacity-50', !state.timerRunning);
+                $('stop-btn').classList.toggle('cursor-not-allowed', !state.timerRunning);
+            }
+            
+            if (shouldSave) {
+                saveStateToLocalStorage();
+            }
+        }
+
+        // --- Control Panel Functions ---
+
+        function handleScoreChange(team, delta) {
+            if (team === 'home') {
+                state.homeScore = Math.max(0, state.homeScore + delta);
+            } else if (team === 'away') {
+                state.awayScore = Math.max(0, state.awayScore + delta);
+            }
+            updateDisplay();
+        }
+
+        function handleTextUpdate(key, value) {
+            state[key] = value;
+            updateDisplay();
+        }
+
+        function handleColorChange(type, value) {
+            if (type === 'bg') {
+                state.bgColor = value;
+            } else if (type === 'box') {
+                state.boxBgColor = value;
+            } else if (type === 'row') { // NEW: Handling row color
+                state.rowBgColor = value;
+            } else if (type === 'text') {
+                state.textColor = value;
+            }
+            
+            // Update control panel inputs
+            if ($('bg-color-input')) { $('bg-color-input').value = state.bgColor; }
+            if ($('box-color-input')) { $('box-color-input').value = state.boxBgColor; }
+            if ($('row-color-input')) { $('row-color-input').value = state.rowBgColor; } // NEW
+            if ($('text-color-input')) { $('text-color-input').value = state.textColor; }
+
+            updateDisplay();
+        }
+
+        function handleOpacityChange(value) {
+            state.bgOpacity = parseFloat(value);
+            updateDisplay();
+        }
+
+        function startTimer() {
+            if (state.timerRunning) return;
+            state.timerRunning = true;
+            state.timerInterval = setInterval(() => {
+                state.timerSeconds++;
+                updateDisplay();
+            }, 1000);
+            updateDisplay();
+        }
+
+        function stopTimer() {
+            if (!state.timerRunning) return;
+            state.timerRunning = false;
+            clearInterval(state.timerInterval);
+            updateDisplay();
+        }
+
+        function resetTimer() {
+            stopTimer();
+            state.timerSeconds = 0;
+            $('timer-minutes').value = 45;
+            $('timer-seconds').value = 0;
+            updateDisplay();
+        }
+
+        function setInitialTime() {
+            stopTimer();
+            let minutes = parseInt($('timer-minutes').value) || 0;
+            let seconds = parseInt($('timer-seconds').value) || 0;
+
+            if (seconds >= 60) {
+                minutes += Math.floor(seconds / 60);
+                seconds = seconds % 60;
+                $('timer-minutes').value = minutes;
+                $('timer-seconds').value = seconds;
+            }
+
+            state.timerSeconds = (minutes * 60) + seconds;
+            updateDisplay();
+        }
+        
+        // --- OBS Link Functionality ---
+        function copyObsLink() {
+            // Get the current URL path and append the hash for OBS mode
+            const url = window.location.origin + window.location.pathname + '#obs-mode';
+            
+            const copyTextEl = $('copy-text');
+
+            // Use the document.execCommand('copy') method, which is more reliable in iframes/Canvas.
+            const tempInput = document.createElement('input');
+            tempInput.value = url;
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            
+            try {
+                // document.execCommand('copy') returns true/false indicating success.
+                const successful = document.execCommand('copy');
+                if (successful) {
+                    copyTextEl.textContent = 'Link Copied!';
+                } else {
+                    copyTextEl.textContent = 'Copy Failed!';
+                    console.error('Copy command failed.');
+                }
+            } catch (err) {
+                copyTextEl.textContent = 'Copy Failed!';
+                console.error('Could not copy text using execCommand: ', err);
+            }
+            
+            document.body.removeChild(tempInput);
+            setTimeout(() => copyTextEl.textContent = 'Copy OBS Overlay Link', 2000);
+        }
+
+        /**
+         * Initialization - ensures the display is correct on load
+         */
+        window.onload = function() {
+            const isObsMode = window.location.hash === '#obs-mode';
+
+            // 1. Check for OBS Mode
+            if (isObsMode) {
+                document.body.classList.add('obs-mode');
+                // Listen for changes from the control window
+                window.addEventListener('storage', handleStorageChange);
+                // In OBS mode, we only load the state, we don't initialize controls
+                loadStateFromLocalStorage();
+                updateDisplay(false); // Update display without saving
+            } else {
+                // 2. Control Mode Initialization
+                // Try to load saved state first
+                const loaded = loadStateFromLocalStorage();
+                
+                if (loaded) {
+                    // If loaded, update the control panel to show the saved values
+                    updateControlPanelInputs();
+                } else {
+                    // If no saved state, initialize from default inputs
+                    setInitialTime();
+
+                    // Link all text inputs in the control panel to the initial state
+                    const textInputs = document.querySelectorAll('#control-panel input[type="text"]');
+                    textInputs.forEach(input => {
+                        const key = input.id.split('-')[0];
+                        state[key] = input.value;
+                    });
+
+                    // Set up initial colors and opacity from input defaults
+                    state.bgColor = $('bg-color-input').value;
+                    state.boxBgColor = $('box-color-input').value;
+                    state.rowBgColor = $('row-color-input').value; // NEW
+                    state.textColor = $('text-color-input').value;
+                    state.bgOpacity = parseFloat($('bg-opacity-input').value);
+                }
+
+                // Initial render and save
+                updateDisplay();
+            }
+        };
+
+    </script>
+</body>
+</html>

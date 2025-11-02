@@ -1,0 +1,145 @@
+body {
+    margin: 0;
+    background-color: #1a1a1a;
+    font-family: Arial, sans-serif;
+    min-height: 100vh;
+}
+
+.container {
+    display: flex;
+    gap: 20px;
+    padding: 20px;
+    max-width: 1200px;
+    margin: 0 auto;
+}
+
+.scoreboard {
+    background-color: #2a2a2a;
+    padding: 20px;
+    border-radius: 10px;
+    color: white;
+    flex: 1;
+}
+
+.match-info {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 20px;
+}
+
+.timer, .status {
+    font-size: 24px;
+    font-weight: bold;
+}
+
+.status {
+    color: #ff4444;
+}
+
+.teams {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 20px;
+}
+
+.team {
+    text-align: center;
+    flex: 1;
+}
+
+.team-name {
+    margin: 0 0 10px 0;
+}
+
+.score {
+    font-size: 48px;
+    font-weight: bold;
+    margin: 10px 0;
+}
+
+.score-btn {
+    padding: 5px 15px;
+    font-size: 20px;
+    cursor: pointer;
+    background-color: #444;
+    color: white;
+    border: none;
+    border-radius: 5px;
+}
+
+.controls {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+}
+
+.controls button {
+    padding: 10px 20px;
+    font-size: 16px;
+    cursor: pointer;
+    background-color: #444;
+    color: white;
+    border: none;
+    border-radius: 5px;
+}
+
+button {
+    background-color: #444;
+    color: white;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+    padding: 5px 10px;
+}
+
+button:hover {
+    background-color: #555;
+}
+
+.control-panel {
+    background-color: #2a2a2a;
+    padding: 20px;
+    border-radius: 10px;
+    color: white;
+    flex: 1;
+}
+
+.time-controls, .team-controls {
+    margin-bottom: 20px;
+}
+
+.time-controls button, 
+.score-controls button {
+    padding: 5px 10px;
+    margin: 0 5px;
+}
+
+.team-controls input {
+    padding: 5px;
+    margin: 5px 0;
+    width: 200px;
+}
+
+.home-controls, .away-controls {
+    margin-bottom: 15px;
+    padding: 10px;
+    background-color: #333;
+    border-radius: 5px;
+}
+
+.score-controls {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 10px;
+}
+
+.reset-btn {
+    width: 100%;
+    padding: 10px;
+    background-color: #ff4444;
+    color: white;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+}

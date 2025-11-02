@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Live Scoreboard OBS Overlay</title>
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Custom CSS for a clean, full-screen layout for OBS */
+        body {
+            font-family: 'Inter', sans-serif;
+            /* In OBS, the main page background is often hidden via opacity/chroma key */
+            background-color: transparent !important; 
+            display: flex;
+            min-height: 100vh;
+            margin: 0;
+            overflow: hidden; /* Hide scrollbars */
+            justify-content: center;
+            align-items: center;
+        }
+
+        /* Scoreboard Styling */
+        #scoreboard {
+            flex-grow: 1;
+            padding: 3rem;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            transition: background-color 0.5s, color 0.5s;
+            /* Ensure the scoreboard takes up the full browser source area */
+            width: 100vw; 
+            height: 100vh;
+        }
+
+        /* Specific style for the individual data boxes (Text, Scores, Timer) */
+        .score-box {
+            min-width: 100px;
+            min-height: 80px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 1.5rem; /* Large rounded corners */
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1);
+            line-height: 1;
+            /* padding: 30px;  */
+            /* Background color applied by JS (state.boxBgColor) */
+        }
+        
+        /* Style for the row wrappers (containers for multiple score boxes) */
+        .row-container {
+            border-radius: 1.5rem; /* Large rounded corners for the wrapper */
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1);
+            padding: 0.5rem; /* Small internal padding to expose the row background color */
+        }
+
+        /* Creator link (bottom-right) */
+        .creator-section {
+            position: fixed;
+            bottom: 16px;
+            right: 16px;
+            z-index: 9999;
+        }
+        .creator-link {
+            color: #4CAF50;
+            text-decoration: none;
+            font-size: 14px;
+            font-weight: 600;
+            background: rgba(0,0,0,0.04);
+            padding: 6px 10px;
+            border-radius: 6px;
+        }
+        .creator-link:hover {
+            text-decoration: underline;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 1. SCOREBOARD DISPLAY (This is the entire content of this file) -->
+    <div id="scoreboard" style="background-color: #3b82f6; color: #000000;"> 
+        <div class="max-w-4xl w-full mx-auto p-4 md:p-8">
+
+            <!-- Row 1: Message for the event - This is an individual element -->
+            <div id="display-eventMessage" class="score-box mb-6 text-center text-xl md:text-2xl font-semibold tracking-wider">
+                Message for the event
+            </div>
+
+            <!-- Row 2: Main Score Line -->
+            <div class="row-container flex justify-center items-stretch space-x-3 md:space-x-5 mb-4 md:mb-6">
+
+                <!-- Home Team Name - Individual element (.score-box) -->
+                <div id="display-homeName" class="score-box flex-1 min-w-0 text-lg md:text-3xl font-bold uppercase overflow-hidden whitespace-nowrap text-ellipsis">
+                    Home Team
+                </div>
+
+                <!-- Home Score - Individual element (.score-box) -->
+                <div id="display-homeScore" class="score-box w-16 md:w-24 text-4xl md:text-6xl font-extrabold">
+                    0
+                </div>
+
+                <!-- Timer - Individual element (.score-box) -->
+                <div id="display-timer" class="score-box flex-1 text-2xl md:text-5xl font-mono font-black tracking-wider min-w-[150px]">
+                    00:00
+                </div>
+
+                <!-- Away Score - Individual element (.score-box) -->
+                <div id="display-awayScore" class="score-box w-16 md:w-24 text-4xl md:text-6xl font-extrabold">
+                    0
+                </div>
+
+                <!-- Away Team Name - Individual element (.score-box) -->
+                <div id="display-awayName" class="score-box flex-1 min-w-0 text-lg md:text-3xl font-bold uppercase overflow-hidden whitespace-nowrap text-ellipsis">
+                    Away Team
+                </div>
+
+            </div>
+
+            <!-- Row 3: Descriptions & 'vs' -->
+            <div class="row-container flex justify-center items-center space-x-3 md:space-x-5 mb-6 md:mb-8 text-sm md:text-lg font-medium">
+                <!-- Home Description - Individual element (.score-box) -->
+                <div id="display-homeDesc" class="score-box flex-1">
+                    Home Team Description
+                </div>
+                <!-- 'vs' - Individual element (.score-box) -->
+                <div class="score-box font-black text-xl md:text-2xl">vs</div>
+                <!-- Away Description - Individual element (.score-box) -->
+                <div id="display-awayDesc" class="score-box flex-1">
+                    Away Team Description
+                </div>
+            </div>
+
+            <!-- Row 4: Bottom Text - This is an individual element -->
+            <div id="display-bottomText" class="score-box text-center text-sm md:text-base font-medium tracking-wider">
+                HMH.Live.radio.NWU
+            </div>
+
+        </div>
+    </div>
+
+    <!-- JAVASCRIPT LOGIC - ONLY FOR DISPLAY AND SYNC -->
+    <script>
+        // Global state object (initial values, overridden by localStorage)
+        let state = {
+            homeName: "Home Team", awayName: "Away Team", homeScore: 0, awayScore: 0,
+            eventMessage: "Message for the event", homeDesc: "Home Team Description",
+            awayDesc: "Away Team Description", bottomText: "HMH.Live.radio.NWU",
+            timerSeconds: 0, timerRunning: false, timerInterval: null,
+            bgColor: "#3b82f6", boxBgColor: "#ffffff", rowBgColor: "#dddddd", 
+            bgOpacity: 1.0, textColor: "#000000"
+        };
+
+        const $ = (id) => document.getElementById(id);
+        const STORAGE_KEY = 'SCOREBOARD_STATE';
+
+        // --- Helper Functions (Duplicated for self-contained file) ---
+
+        function hexToRgba(hex, alpha) {
+            hex = hex.replace(/^#/, '');
+            const bigint = parseInt(hex, 16);
+            const r = (bigint >> 16) & 255;
+            const g = (bigint >> 8) & 255;
+            const b = bigint & 255;
+            return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+        }
+
+        function formatTime(totalSeconds) {
+            const hours = Math.floor(totalSeconds / 3600);
+            const minutes = Math.floor((totalSeconds % 3600) / 60);
+            const seconds = totalSeconds % 60;
+            const pad = (num) => String(num).padStart(2, '0');
+            return hours > 0 ? `${pad(hours)}:${pad(minutes)}:${pad(seconds)}` : `${pad(minutes)}:${pad(seconds)}`;
+        }
+
+        function loadStateFromLocalStorage() {
+            try {
+                const savedState = localStorage.getItem(STORAGE_KEY);
+                if (savedState) {
+                    const parsedState = JSON.parse(savedState);
+                    Object.keys(parsedState).forEach(key => {
+                        if (key in state && key !== 'timerInterval') {
+                            state[key] = parsedState[key];
+                        }
+                    });
+                    return true;
+                }
+                return false;
+            } catch (e) {
+                console.error("Could not load state from localStorage", e);
+                return false;
+            }
+        }
+        
+        // Timer logic specifically for the display, keeps track of running timer locally
+        function runTimerLocally() {
+            if (state.timerRunning && !state.timerInterval) {
+                state.timerInterval = setInterval(() => {
+                    state.timerSeconds++;
+                    // Only update the display, DO NOT save state from the OBS overlay
+                    updateDisplay(false); 
+                }, 1000);
+            } else if (!state.timerRunning && state.timerInterval) {
+                clearInterval(state.timerInterval);
+                state.timerInterval = null;
+            }
+        }
+
+        function updateDisplay(shouldSave = false) {
+            // Update Text/Numbers
+            $('display-homeName').textContent = state.homeName;
+            $('display-awayName').textContent = state.awayName;
+            $('display-homeScore').textContent = state.homeScore;
+            $('display-awayScore').textContent = state.awayScore;
+            $('display-eventMessage').textContent = state.eventMessage;
+            $('display-homeDesc').textContent = state.homeDesc;
+            $('display-awayDesc').textContent = state.awayDesc;
+            $('display-bottomText').textContent = state.bottomText;
+            $('display-timer').textContent = formatTime(state.timerSeconds);
+            
+            // --- Update Colors ---
+            const scoreboardEl = $('scoreboard');
+            scoreboardEl.style.backgroundColor = hexToRgba(state.bgColor, state.bgOpacity);
+            scoreboardEl.style.color = state.textColor;
+
+            // Apply Element Box Background Color
+            document.querySelectorAll('.score-box').forEach(box => {
+                box.style.backgroundColor = hexToRgba(state.boxBgColor, 1.0); 
+            });
+            
+            // Apply Row Container Background Color
+            document.querySelectorAll('.row-container').forEach(container => {
+                container.style.backgroundColor = hexToRgba(state.rowBgColor, 1.0); 
+            });
+            
+            runTimerLocally();
+        }
+
+        /**
+         * Handles the storage event when data is changed in the control panel.
+         */
+        function handleStorageChange(event) {
+            if (event.key === STORAGE_KEY) {
+                // Stop local timer before loading new state
+                if (state.timerInterval) {
+                    clearInterval(state.timerInterval);
+                    state.timerInterval = null;
+                }
+                
+                loadStateFromLocalStorage();
+                updateDisplay(false); // Update display without saving
+            }
+        }
+
+        window.onload = function() {
+            // 1. Initial Load
+            loadStateFromLocalStorage();
+            updateDisplay(false);
+
+            // 2. Continuous Sync (Crucial for OBS overlay)
+            window.addEventListener('storage', handleStorageChange);
+        };
+    </script>
+
+    <div class="creator-section">
+        <a href="https://howlader-mehedi-hasan.github.io/portfoleo/" target="_blank" rel="noopener noreferrer" class="creator-link">Created by Mehedi Hasan</a>
+    </div>
+</body>
+</html>
