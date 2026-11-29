@@ -66,10 +66,10 @@
 
         // Fast in-place clock tick without DOM rebuild
         stateManager.timer.onTick = (fmt) => {
-            document.querySelectorAll('.bug-time').forEach(el => {
+            document.querySelectorAll('.bug-time, [data-bind="timer"]').forEach(el => {
                 if (el.textContent !== fmt.display) el.textContent = fmt.display;
             });
-            document.querySelectorAll('.bug-stoppage').forEach(el => {
+            document.querySelectorAll('.bug-stoppage, [data-bind="stoppage"]').forEach(el => {
                 el.textContent = fmt.stoppageDisplay;
                 el.style.display = fmt.stoppageDisplay ? 'inline-block' : 'none';
             });

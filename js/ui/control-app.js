@@ -59,10 +59,10 @@
         }
 
         // Fast in-place clock patch inside mini preview
-        document.querySelectorAll('#live-mini-preview .bug-time').forEach(el => {
+        document.querySelectorAll('#live-mini-preview .bug-time, #live-mini-preview [data-bind="timer"]').forEach(el => {
             if (el.textContent !== fmt.display) el.textContent = fmt.display;
         });
-        document.querySelectorAll('#live-mini-preview .bug-stoppage').forEach(el => {
+        document.querySelectorAll('#live-mini-preview .bug-stoppage, #live-mini-preview [data-bind="stoppage"]').forEach(el => {
             el.textContent = fmt.stoppageDisplay;
             el.style.display = fmt.stoppageDisplay ? 'inline-block' : 'none';
         });
@@ -188,6 +188,7 @@
         if (previewRenderer) {
             previewRenderer.render(renderState, stateManager.timer.format());
         }
+        updateTimerUI(stateManager.timer.format());
     }
 
     // --- Exposed Global Action Handlers ---

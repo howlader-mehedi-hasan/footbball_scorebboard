@@ -313,7 +313,7 @@
         undo() {
             if (this.history.length === 0) return false;
             this.state = JSON.parse(this.history.pop());
-            this.timer.syncFrom(this.state.timer);
+            this.timer.syncFrom(this.state.timer || { baseSeconds: this.state.timerSeconds, isRunning: this.state.timerRunning });
             this.notify(true);
             return true;
         }
@@ -430,6 +430,10 @@
             } else if (event.type === 'owngoal' && event.autoScore !== false) {
                 if (team === 'home') this.state.awayScore++;
                 else if (team === 'away') this.state.homeScore++;
+            } else if (event.type === 'yellow_card' && this.state.stats && this.state.stats[team]) {
+                this.state.stats[team].yellowCards = (this.state.stats[team].yellowCards || 0) + 1;
+            } else if (event.type === 'red_card' && this.state.stats && this.state.stats[team]) {
+                this.state.stats[team].redCards = (this.state.stats[team].redCards || 0) + 1;
             }
 
             if (['goal', 'penalty', 'owngoal', 'red_card', 'yellow_card', 'sub'].includes(event.type)) {
@@ -449,11 +453,12 @@
                     teamColor: team === 'home' ? this.state.homeColor : this.state.awayColor,
                     player: playerNumber ? `#${playerNumber} ${playerName}` : playerName,
                     assist: event.assist || '',
+                    detail: event.description || '',
                     playerIn: playerInName,
                     playerOut: playerOutName,
                     minute: newEvent.minute,
                     durationMs: (event.type === 'goal' || event.type === 'penalty') ? 7000 : 5000
-                });
+                }, false);
             }
 
             this.notify(true);
@@ -467,23 +472,16 @@
         }
 
         // --- Broadcast Graphics Popups ---
-        triggerGraphic(graphic) {
+        triggerGraphic(graphic, shouldNotify = true) {
             const payload = {
                 ...graphic,
-                id: 'gfx_' + Date.now(),
+                id: graphic.id || ('gfx_' + Date.now() + '_' + Math.random().toString(36).substr(2, 3)),
                 triggeredAt: Date.now(),
                 expiresAt: Date.now() + (graphic.durationMs || 5000)
             };
             this.state.activeGraphic = payload;
-            this.notify(true);
-
-            if (this._broadcastChannel) {
-                try {
-                    this._broadcastChannel.postMessage({ type: 'GRAPHIC_TRIGGER', payload });
-                } catch (e) { /* ignore */ }
-            }
-            if (this._syncClient) {
-                this._syncClient.send({ type: 'GRAPHIC_TRIGGER', payload });
+            if (shouldNotify) {
+                this.notify(true);
             }
         }
 
@@ -761,12 +759,15 @@
 
             if (remoteState.timer) {
                 this.timer.syncFrom(remoteState.timer);
-            } else if (remoteState.timerSeconds !== undefined) {
+            } else if (remoteState.timerSeconds !== undefined || remoteState.timerRunning !== undefined) {
                 this.timer.syncFrom({
                     baseSeconds: remoteState.timerSeconds,
                     isRunning: remoteState.timerRunning
                 });
             }
+            this.state.timer = this.timer.toJSON();
+            this.state.timerSeconds = this.timer.getCurrentSeconds();
+            this.state.timerRunning = this.timer.isRunning;
 
             if (notifySubscribers) this.notify(false);
         }

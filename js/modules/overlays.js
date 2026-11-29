@@ -140,6 +140,7 @@
                 </div>
                 <div class="graphic-slot" data-role="graphic-slot"></div>
             `;
+            this._lastGraphicId = null;
         }
 
         _patchContent(mode, state, timerFormat) {
@@ -681,6 +682,7 @@
 
             if (!graphic || (graphic.expiresAt && Date.now() > graphic.expiresAt)) {
                 if (this._lastGraphicId !== null) {
+                    if (this.activeGraphicTimer) clearTimeout(this.activeGraphicTimer);
                     slot.innerHTML = '';
                     this._lastGraphicId = null;
                 }
@@ -691,29 +693,42 @@
             this._lastGraphicId = graphic.id;
 
             const badgeClass = (graphic.type === 'goal' || graphic.type === 'penalty') ? 'goal'
-                : (graphic.type === 'red_card' ? 'red_card' : 'yellow_card');
-            const iconSvg = (graphic.type === 'goal' || graphic.type === 'penalty') ? '⚽'
-                : (graphic.type === 'red_card' ? '🟥'
-                : (graphic.type === 'yellow_card' ? '🟨'
-                : (graphic.type === 'spotlight' ? '⭐' : '🔄')));
+                : (graphic.type === 'red_card' ? 'red_card'
+                : (graphic.type === 'yellow_card' ? 'yellow_card'
+                : (graphic.type === 'sub' ? 'sub'
+                : (graphic.type === 'var' ? 'var' : 'goal'))));
+
+            const iconMap = {
+                goal: '⚽',
+                penalty: '⚽',
+                owngoal: '⚽',
+                red_card: '<span style="display:inline-block;width:16px;height:22px;background:#ffffff;border-radius:2px;box-shadow:0 2px 4px rgba(0,0,0,0.4);transform:rotate(-8deg);border:2px solid #991b1b;"></span>',
+                yellow_card: '<span style="display:inline-block;width:16px;height:22px;background:#fef08a;border-radius:2px;box-shadow:0 2px 4px rgba(0,0,0,0.35);transform:rotate(-8deg);border:2px solid #854d0e;"></span>',
+                sub: '🔄',
+                var: '📺',
+                spotlight: '⭐'
+            };
+            const iconHtml = iconMap[graphic.type] || '⚽';
+            const borderColor = graphic.type === 'red_card' ? '#dc2626'
+                : (graphic.type === 'yellow_card' ? '#facc15' : (graphic.teamColor || '#eab308'));
 
             let detailHtml = '';
             if (graphic.playerIn && graphic.playerOut) {
                 detailHtml = `
-                    <div class="text-green-400 font-bold">▲ IN: ${this._escape(graphic.playerIn)}</div>
-                    <div class="text-red-400 font-bold">▼ OUT: ${this._escape(graphic.playerOut)}</div>
+                    <div class="text-emerald-400 font-bold text-sm">▲ IN: ${this._escape(graphic.playerIn)}</div>
+                    <div class="text-rose-400 font-bold text-sm">▼ OUT: ${this._escape(graphic.playerOut)}</div>
                 `;
             } else if (graphic.player) {
-                detailHtml = `<div class="event-banner-player">${this._escape(graphic.player)} ${graphic.minute ? `(${graphic.minute}')` : ''}</div>`;
+                detailHtml = `<div class="event-banner-player">${this._escape(graphic.player)} ${graphic.minute !== undefined && graphic.minute !== '' ? `(${graphic.minute}')` : ''}</div>`;
                 if (graphic.assist) {
                     detailHtml += `<div class="event-banner-detail">Assist: ${this._escape(graphic.assist)}</div>`;
                 }
             }
 
             slot.innerHTML = `
-                <div class="broadcast-event-banner" style="border-color: ${this._escape(graphic.teamColor || '#eab308')};">
+                <div class="broadcast-event-banner" style="border-color: ${this._escape(borderColor)};">
                     <div class="event-banner-badge ${badgeClass}">
-                        <span>${iconSvg}</span>
+                        <span>${iconHtml}</span>
                         <span>${this._escape(graphic.title || 'MATCH EVENT')}</span>
                     </div>
                     <div class="event-banner-content">
@@ -727,8 +742,17 @@
             if (this.activeGraphicTimer) clearTimeout(this.activeGraphicTimer);
             const remaining = Math.max(500, (graphic.expiresAt || 0) - Date.now());
             this.activeGraphicTimer = setTimeout(() => {
-                slot.innerHTML = '';
-                this._lastGraphicId = null;
+                const banner = slot.querySelector ? slot.querySelector('.broadcast-event-banner') : null;
+                if (banner && banner.classList) {
+                    banner.classList.add('is-leaving');
+                    setTimeout(() => {
+                        slot.innerHTML = '';
+                        this._lastGraphicId = null;
+                    }, 300);
+                } else {
+                    slot.innerHTML = '';
+                    this._lastGraphicId = null;
+                }
             }, remaining);
         }
 

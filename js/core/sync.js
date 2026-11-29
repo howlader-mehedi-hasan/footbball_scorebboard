@@ -106,7 +106,7 @@
                         if (data.type === 'SYNC_STATE' && data.payload) {
                             this.manager.mergeRemoteState(data.payload, true);
                         } else if (data.type === 'GRAPHIC_TRIGGER' && data.payload) {
-                            this.manager.triggerGraphic(data.payload);
+                            this.manager._triggerGraphicLocal(data.payload);
                         }
                     } catch (e) {
                         console.error('Error handling WebSocket message:', e);

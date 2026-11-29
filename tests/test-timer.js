@@ -49,8 +49,25 @@ timerDrift.start(startWall);
 // Simulate 500 seconds later without interval firing
 assert.strictEqual(timerDrift.getCurrentSeconds(startWall + 500000), 600);
 
+// 7. Malformed / null snapshot & missing startedAt healing
+const badTimer = new MatchTimer({ baseSeconds: 'invalid', stoppageMinutes: NaN });
+assert.strictEqual(badTimer.format().display, '00:00');
+assert.strictEqual(badTimer.stoppageMinutes, 0);
+
+badTimer.syncFrom({ baseSeconds: 90, isRunning: true }, t0);
+assert.strictEqual(badTimer.getCurrentSeconds(t0 + 15000), 105);
+
+badTimer.syncFrom(null);
+assert.strictEqual(badTimer.isRunning, false);
+assert.strictEqual(badTimer.format().display, '00:00');
+
+timer.setPeriod('2H', true);
+assert.strictEqual(timer.isRunning, false);
+assert.strictEqual(timer.format().display, '45:00');
+
 timer.destroy();
 timerDrift.destroy();
+badTimer.destroy();
 
 console.log('✅ All MatchTimer unit tests passed successfully!');
 process.exit(0);

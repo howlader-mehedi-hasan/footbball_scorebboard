@@ -64,4 +64,15 @@ const updatedPlayer = manager.getState().homeRoster.find(p => p.id === newPlayer
 assert.strictEqual(updatedPlayer.goals, 1);
 assert.strictEqual(manager.getState().homeScore, 1);
 
+// 7. Yellow / Red Card Single-Notify & Stat Attribution (No Blink / No Double Notify)
+let notifyCount = 0;
+const unsub = manager.subscribe(() => notifyCount++);
+const prevYellow = manager.getState().stats.home.yellowCards;
+manager.addEvent({ type: 'yellow_card', team: 'home', playerId: newPlayer.id, description: 'Late tackle', minute: 55 });
+assert.strictEqual(notifyCount, 1, 'Card event must trigger exactly 1 notification (no double-emit blink)');
+assert.strictEqual(manager.getState().stats.home.yellowCards, prevYellow + 1);
+assert.strictEqual(manager.getState().activeGraphic.type, 'yellow_card');
+assert.strictEqual(manager.getState().activeGraphic.detail, 'Late tackle');
+unsub();
+
 console.log('✅ All Multi-Scene, Theme & Roster unit tests passed!');

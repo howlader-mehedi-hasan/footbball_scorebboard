@@ -27,13 +27,26 @@
 
     class MatchTimer {
         constructor(initialState = {}) {
-            this.baseSeconds = Number(initialState.baseSeconds ?? initialState.timerSeconds ?? 0);
-            this.startedAt = initialState.startedAt ? Number(initialState.startedAt) : null;
-            this.isRunning = Boolean(initialState.isRunning ?? initialState.timerRunning ?? false);
-            this.period = initialState.period || '1H';
-            this.stoppageMinutes = Number(initialState.stoppageMinutes || 0);
+            this.period = '1H';
+            this.stoppageMinutes = 0;
             this.onTick = null;
             this._intervalId = null;
+            this._applySnapshot(initialState, Date.now());
+        }
+
+        _applySnapshot(raw, now = Date.now()) {
+            const src = raw && typeof raw === 'object' ? raw : {};
+            const base = Number(src.baseSeconds ?? src.timerSeconds ?? 0);
+            const stoppage = Number(src.stoppageMinutes ?? this.stoppageMinutes ?? 0);
+            const started = src.startedAt !== null && src.startedAt !== undefined && src.startedAt !== ''
+                ? Number(src.startedAt)
+                : NaN;
+
+            this.baseSeconds = Number.isFinite(base) ? Math.max(0, Math.floor(base)) : 0;
+            this.isRunning = Boolean(src.isRunning ?? src.timerRunning ?? false);
+            this.startedAt = this.isRunning ? (Number.isFinite(started) ? started : now) : null;
+            this.period = (src.period && PERIOD_CONFIG[src.period]) ? src.period : this.period;
+            this.stoppageMinutes = Number.isFinite(stoppage) ? Math.max(0, Math.floor(stoppage)) : 0;
         }
 
         /**
@@ -185,11 +198,7 @@
          * Update internal state from another source
          */
         syncFrom(raw = {}, now = Date.now()) {
-            this.baseSeconds = Number(raw.baseSeconds ?? raw.timerSeconds ?? 0);
-            this.startedAt = raw.startedAt ? Number(raw.startedAt) : null;
-            this.isRunning = Boolean(raw.isRunning ?? raw.timerRunning ?? false);
-            this.period = raw.period || this.period;
-            this.stoppageMinutes = Number(raw.stoppageMinutes ?? this.stoppageMinutes);
+            this._applySnapshot(raw, now);
 
             if (this.isRunning) {
                 this._startLoop();
@@ -204,7 +213,7 @@
                 if (typeof this.onTick === 'function') {
                     this.onTick(this.format());
                 }
-            }, 500); // 500ms check prevents visible second-skip
+            }, 250); // 250ms poll keeps second transitions crisp and prevents visible skips
         }
 
         _stopLoop() {
