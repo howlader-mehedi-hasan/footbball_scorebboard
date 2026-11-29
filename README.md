@@ -1,74 +1,158 @@
-# Live Football Scoreboard for OBS
+# ScorePulse Pro — Live Football Scoreboard & Sports Broadcasting Platform
 
-A fully customizable, web-based live scoreboard system designed for football (soccer) broadcasts. It provides a simple control panel to manage scores, team details, and visuals in real-time, with a separate, clean overlay perfect for use in streaming software like OBS.
+A professional, feature-rich, high-performance Live Football Scoreboard, Match Management, and Sports Broadcasting Platform engineered for university sports events, football tournaments, live streaming, and professional OBS Studio broadcasting.
 
-![Scoreboard Preview](https://user-images.githubusercontent.com/10240009/195843201-1a2b3c4d-8c5e-4b6f-9a7d-5e6f7a8b9c0d.png) 
-*(Note: This is a placeholder image. You can replace it with a screenshot of your actual scoreboard.)*
-
-## ✨ Features
-
-- **Real-Time Updates**: Instantly change scores, team names, and other text fields.
-- **Separate Control & Display**: Manage the game from a private `control.html` page while your audience sees the clean `scoreboard.html` overlay.
-- **Full Visual Customization**:
-    - Change colors for the main background, text, element boxes, and row containers.
-    - Adjust the main background's opacity, perfect for chroma keying in OBS.
-- **Complete Timer Control**: Start, stop, reset, and set a custom initial time for the match clock.
-- **Persistent State**: All your settings and scores are saved in the browser's `localStorage`, so the state persists even if you close the pages.
-- **Easy OBS Integration**: A "Copy OBS Link" button provides the exact URL needed for a Browser Source in OBS.
-- **AI-Powered Commentary (Experimental)**: A feature to generate a high-energy headline for the event using the Gemini API.
-- **Responsive Design**: The control panel is designed to be usable on both desktop and mobile devices.
-- **Zero Dependencies**: Runs entirely in the browser with HTML, CSS (Tailwind CDN), and vanilla JavaScript. No server needed.
-
-## 📂 File Structure
-
-The project is split into key files for modularity and ease of use:
-
-- `index.html`: The main landing page that directs users to the control panel or the live scoreboard view.
-- `control.html`: The administrative dashboard. This is where you control every aspect of the scoreboard.
-- `scoreboard.html`: The clean display overlay. This is the page you will add as a Browser Source in OBS.
-
-## 🚀 How to Use
-
-This system is designed to be run locally. No web server is required.
-
-### 1. Initial Setup
-
-1.  Download or clone the repository to your local machine.
-2.  Open the `index.html` file in your web browser. This page provides easy access to the other components.
-
-### 2. Running a Live Broadcast
-
-1.  **Open the Control Panel**: From `index.html`, click **"Open Control Panel"**. This will open `control.html` in a new tab. This is your command center.
-2.  **Get the OBS Link**: In the control panel, scroll down to "Broadcast Tools" and click the **"Copy OBS Overlay Link"** button. This copies the correct path to `scoreboard.html`.
-3.  **Add to OBS**:
-    - In OBS Studio, add a new **"Browser"** source to your scene.
-    - Paste the copied link into the **URL** field.
-    - Set the **Width** and **Height** to match your broadcast resolution (e.g., `1920` width, `1080` height).
-    - Click **OK**.
-4.  **Go Live!**:
-    - Use the control panel tab to update team names, scores, and the timer.
-    - The changes will appear instantly in your OBS Browser Source.
-
-### Customization Tips
-
-- **Chroma Keying**: To make the scoreboard background transparent in OBS, you can either:
-    - Use the "Background Opacity" slider in the control panel and set it to `0`.
-    - Or, set the background to a solid color (like bright green) and apply a "Chroma Key" filter to the Browser Source in OBS.
-- **AI Commentary**: To use the AI commentary feature, you must obtain a valid API key from Google AI Studio and insert it into the `apiKey` constant within the `generateCommentary` function in `control.html`.
-
-## 🛠️ Technologies Used
-
-- **HTML5**: For the structure of the pages.
-- **Tailwind CSS**: For rapid, utility-first styling.
-- **Vanilla JavaScript**: For all the interactive logic, state management, and DOM manipulation.
-- **Browser `localStorage` API**: To persist the scoreboard's state and synchronize data between the control panel and the display overlay.
-
-## 👤 Author
-
-This project was designed and developed by **Howlader Mehedi Hasan**.
-
-- **Portfolio**: howlader-mehedi-hasan.github.io/portfoleo/
+Designed and developed by **Howlader Mehedi Hasan** ([Portfolio](https://howlader-mehedi-hasan.github.io/portfoleo/)).
 
 ---
 
-*This README was generated based on the project's file structure and functionality.*
+## 🌟 Key Capabilities
+
+### 1. Three Core Interfaces
+- **Admin Dashboard (`admin.html`)**: Centralized tournament management, group-stage standings, automatic points table (GF, GA, GD, PTS), fixtures generator, team branding, rosters, and data backup/restore.
+- **Live Match Control Room (`control.html`)**: High-efficiency operator console with big tactile buttons, drift-free match clock controls, event logger (Goals, Cards, Subs, VAR), live statistics, active graphics triggers, live OBS mini-preview, and non-destructive undo (`Ctrl+Z`).
+- **Scoreboard & OBS Display (`scoreboard.html`)**: Lightweight, clean, zero-lag broadcast display with transparent background, chroma-key toggle, smooth transitions, and multiple TV layout modes.
+
+### 2. Dual Operating Modes
+- **Local Mode (Offline-First)**: Runs directly in your browser with zero server setup required. Uses native `BroadcastChannel` and `localStorage` for sub-millisecond sync between tabs and OBS Browser Source on the same machine.
+- **Connected Mode (Multi-Device / LAN)**: Powered by a lightweight Node.js HTTP + WebSocket server (`npm start`). Connect multiple iPads, smartphones, and operator laptops on the same Wi-Fi network to control live matches simultaneously.
+
+### 3. Drift-Free Timestamp-Anchored Clock
+- Built with an anchor-timestamp model (`startedAt`, `baseSeconds`, `isRunning`) that eliminates clock drift across browser throttling, minimized tabs, and CPU spikes during video streaming.
+- Stoppage time system (+1' to +10' added time) with automatic period transitions: 1st Half (45m), Halftime, 2nd Half (90m), Extra Time 1 (105m), Extra Time 2 (120m), Penalties, and Full Time.
+
+### 4. Broadcast Overlay Graphics
+- **Layout Modes**:
+  - `score_bug`: Modern TV broadcast top bar with team crests, score, clock, and stoppage badge.
+  - `classic`: The original 4-row grid scoreboard with enhanced typography and glassmorphism.
+  - `lower_third`: Wide lower-third broadcast banner for match introduction and score reminders.
+  - `full_card`: Fullscreen pre-match, halftime, or full-time match presentation card.
+  - `stats_card`: Live match statistics breakdown (possession bar, shots, shots on target, corners, fouls).
+- **Dynamic On-Screen Alerts**:
+  - ⚽ Animated GOAL celebration banner with scorer name.
+  - 🟨 Yellow Card alert.
+  - 🟥 Red Card alert.
+  - 🔄 Player Substitution banner (IN / OUT).
+  - 📺 VAR Review decision overlay.
+
+### 5. Multi-Scene OBS Deck & Editable Real-TV Themes (14 Presets + Custom Studio)
+Run multiple OBS scenes simultaneously—each with its own dedicated URL (`scoreboard.html?scene=scorebug`, `scoreboard.html?scene=lineup`, `scoreboard.html?scene=stats`, `scoreboard.html?scene=lower_third`, `scoreboard.html?scene=match_card`, `scoreboard.html?scene=ticker`, plus custom scenes), independent **ON AIR / OFF AIR** transition (`wipe-skew`, `slide-up`, `slide-down`, `fade-zoom`), and independent theme:
+- `championship_tv` (Championship TV Blue), `premier_broadcast` (Premier League), `uefa_champions` (UCL Midnight), `sky_sports_live` (Sky Sports Live), `espn_fc` (ESPN FC Studio), `world_cup_gold` (World Cup Prestige), `la_liga_coral` (La Liga Coral), `bundesliga_sharp` (Bundesliga Carbon), `serie_a_azure` (Serie A Azure), `fox_sports_steel` (Fox Sports Metallic), `clean_daylight` (Network Daylight), `varsity_athletics` (Varsity Athletics), `cyber_esports` (Cyber Neon Arena), `retro_led` (Stadium LED Matrix).
+- Every theme is editable element-by-element in the **Real-TV Theme Studio** and can be cloned or reset to factory defaults.
+
+---
+
+## 📂 Project Structure
+
+```
+footbball_scorebboard/
+├── index.html              # Main Landing Portal connecting all interfaces
+├── control.html            # Modular Live Broadcast Control Room
+├── scoreboard.html         # Zero-flicker Multi-Scene OBS Browser Source (?scene=<id>)
+├── admin.html              # Tournament Management, Fixtures & Points Table
+├── css/
+│   ├── broadcast.css       # TV templates, transitions, score-pop & chroma modes
+│   └── control.css         # Studio control room theme
+├── js/
+│   ├── core/
+│   │   ├── timer.js        # Drift-free timestamp-anchored match clock engine
+│   │   ├── state.js        # Match state + Multi-Scene registry + Rosters + Themes
+│   │   └── sync.js         # Bidirectional Local (BroadcastChannel) & WebSocket sync
+│   ├── modules/
+│   │   ├── themes.js       # 14 customizable Real-TV broadcast themes + legacy aliases
+│   │   ├── overlays.js     # Keyed zero-flicker renderer (8 templates + Lineup Split)
+│   │   └── tournaments.js  # Round-robin scheduler, standings & points table calculator
+│   └── ui/
+│       ├── control-app.js     # Match Desk bootstrap, hotkeys, event modals
+│       ├── control-scenes.js  # OBS Scene Deck, ON AIR toggles & dedicated URL builder
+│       ├── control-players.js # Squad/Player List manager & TV Player Spotlight
+│       └── control-themes.js  # Editable Real-TV Theme Studio
+├── server/
+│   └── server.js           # Lightweight Node.js HTTP & WebSocket server for LAN / Remote sync
+├── tests/
+│   ├── test-timer.js       # Unit tests for clock arithmetic & drift resilience
+│   ├── test-state.js       # Unit tests for state mutations, events & undo stack
+│   ├── test-scenes.js      # Unit tests for multi-scene isolation, themes & rosters
+│   └── test-tournament.js  # Unit tests for points table & fixture generation
+└── package.json            # Scripts & lightweight dependencies
+```
+
+---
+
+## 🚀 Getting Started
+
+### Option A: Local Mode (No Server Required, 100% Offline)
+1. Clone or download the repository.
+2. Double-click `index.html` to open the platform in Google Chrome or any modern browser.
+3. Click **"Open Control Panel"** (`control.html`) to operate the match.
+4. Click **"View Live Scoreboard"** (`scoreboard.html`) or paste into OBS.
+5. All updates sync instantly across tabs using the `BroadcastChannel` API.
+
+### Option B: Connected Mode (Multi-Device & Remote Control)
+1. Ensure Node.js (v18+) is installed.
+2. Install lightweight dependencies:
+   ```bash
+   npm install
+   ```
+3. Start the broadcasting server:
+   ```bash
+   npm start
+   ```
+4. Access from your browser:
+   - **Local PC**: `http://localhost:8080`
+   - **Mobile / Tablet on same Wi-Fi**: `http://<YOUR_LAN_IP>:8080` (printed in terminal)
+
+---
+
+## 🎥 OBS Studio Integration Guide
+
+1. In OBS Studio, click **+** under **Sources** and select **Browser**.
+2. Name the source (e.g. `Scoreboard Overlay`).
+3. Set **URL** to:
+   - Local file: `file:///path/to/scoreboard.html`
+   - Or Server URL: `http://localhost:8080/scoreboard.html`
+4. Set **Width**: `1920` and **Height**: `1080` (or match your canvas resolution).
+5. Ensure **"Shutdown source when not visible"** is unchecked so the clock continues smoothly.
+6. Click **OK**.
+
+### Overlay URL Parameters
+You can force specific layout modes or chroma settings directly from the OBS source URL:
+- Top TV Score Bug: `scoreboard.html?layout=score_bug`
+- Classic 4-Row Box: `scoreboard.html?layout=classic`
+- Lower Third Banner: `scoreboard.html?layout=lower_third`
+- Full Match Card: `scoreboard.html?layout=full_card`
+- Match Statistics: `scoreboard.html?layout=stats_card`
+- Green Screen Chroma: `scoreboard.html?chroma=green`
+- Blue Screen Chroma: `scoreboard.html?chroma=blue`
+
+---
+
+## ⌨️ Live Operator Keyboard Shortcuts
+
+When in the Control Room (`control.html`):
+- `Space`: Start / Pause Match Clock
+- `H`: Add +1 Home Score (`Shift+H`: -1)
+- `A`: Add +1 Away Score (`Shift+A`: -1)
+- `G`: Quick Log Goal Modal
+- `Ctrl + Z` / `Cmd + Z`: Undo Last Action
+
+---
+
+## 🧪 Automated Testing
+
+Run the automated test suites:
+```bash
+npm test
+```
+Verifies:
+- Monotonic clock math and background tab throttle drift resilience (`tests/test-timer.js`)
+- Score adjustment, own-goal routing, undo stack, and state migrations (`tests/test-state.js`)
+- Round-robin fixtures and points table calculations (`tests/test-tournament.js`)
+
+---
+
+## 👤 Author & Credits
+
+Designed, architected, and developed by **Howlader Mehedi Hasan**.
+- Portfolio: [https://howlader-mehedi-hasan.github.io/portfoleo/](https://howlader-mehedi-hasan.github.io/portfoleo/)
+- License: MIT

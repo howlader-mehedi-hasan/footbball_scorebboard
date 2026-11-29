@@ -1,0 +1,23 @@
+{
+  "name": "football-scoreboard-broadcasting-platform",
+  "version": "2.0.0",
+  "description": "Professional Live Sports Scoreboard & Broadcasting Platform for OBS Studio and Live Streaming",
+  "main": "server/server.js",
+  "scripts": {
+    "start": "node server/server.js",
+    "test": "node tests/test-timer.js && node tests/test-state.js && node tests/test-scenes.js && node tests/test-tournament.js"
+  },
+  "keywords": [
+    "scoreboard",
+    "football",
+    "obs",
+    "broadcasting",
+    "sports",
+    "livestream"
+  ],
+  "author": "Howlader Mehedi Hasan",
+  "license": "MIT",
+  "dependencies": {
+    "ws": "^8.18.0"
+  }
+}

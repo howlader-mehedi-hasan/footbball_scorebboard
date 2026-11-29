@@ -3,104 +3,183 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Football Championship Live Scoreboard Home</title>
-    <!-- Load Tailwind CSS -->
+    <title>Sports Broadcasting & Live Football Scoreboard Platform</title>
+    <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
-        /* Custom styles for the sporty theme */
         body {
-            font-family: 'Inter', sans-serif;
-            background-color: #1a202c; /* Dark background for a serious sports feel */
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: #0b0f19;
         }
-        /* Gradient for the main hero section */
         .hero-gradient {
-            background: linear-gradient(135deg, #1f2937, #111827);
+            background: radial-gradient(circle at 50% 0%, #1e293b 0%, #0b0f19 75%);
         }
-        /* Custom button styling for a 3D effect */
-        .interactive-button {
-            transition: all 0.15s ease-in-out;
-            box-shadow: 0 4px 0 0 #15803d; /* Darker green for depth */
+        .interactive-card {
+            transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.5);
         }
-        .interactive-button:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 6px 0 0 #15803d;
+        .interactive-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 20px 30px -10px rgba(0, 0, 0, 0.7);
         }
-        .interactive-button:active {
-            transform: translateY(2px);
-            box-shadow: 0 2px 0 0 #15803d;
-        }
-        /* Custom color for the brand name */
         .brand-name {
-            color: #4CAF50; /* Primary green */
+            color: #4CAF50;
             font-weight: 700;
         }
     </style>
 </head>
-<body class="min-h-screen flex items-center justify-center p-4">
+<body class="min-h-screen text-slate-100 flex flex-col justify-between hero-gradient p-4 md:p-10">
 
-    <!-- Main Content Card -->
-    <div class="w-full max-w-4xl mx-auto rounded-xl shadow-2xl overflow-hidden hero-gradient border border-gray-700">
-
-        <!-- Header and Branding -->
-        <header class="p-6 md:p-10 border-b border-gray-700">
-            <h1 class="text-5xl md:text-7xl font-extrabold text-white tracking-tight text-center uppercase">
-                Football <span class="text-green-500">Championship</span>
-            </h1>
-            <p class="text-lg text-gray-400 text-center mt-3">
-                Official Live Scoreboard Management System
-            </p>
-            <div class="text-sm text-gray-500 text-center mt-4">
-                System Designed by: <span class="brand-name">Howlader Mehedi Hasan</span>
+    <!-- Header & Navigation -->
+    <header class="max-w-6xl w-full mx-auto flex flex-wrap items-center justify-between gap-4 py-4 border-b border-slate-800">
+        <div class="flex items-center space-x-3">
+            <div class="w-10 h-10 rounded-xl bg-red-600 flex items-center justify-center font-black text-xl text-white shadow-lg shadow-red-500/30">
+                ⚽
             </div>
-        </header>
+            <div>
+                <span class="text-xl font-black uppercase tracking-tight text-white">ScorePulse <span class="text-emerald-400">PRO</span></span>
+                <span class="text-xs block text-slate-400">Sports Broadcasting & Match Engine</span>
+            </div>
+        </div>
+        <div class="flex items-center space-x-3 text-xs">
+            <span class="px-3 py-1 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 font-bold flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                OBS Ready (1080p / 60fps)
+            </span>
+        </div>
+    </header>
 
-        <!-- Informative Section -->
-        <main class="p-6 md:p-10">
-            <h2 class="text-3xl font-bold text-gray-200 mb-6 text-center">
-                Access Portals
-            </h2>
+    <!-- Main Hero Section -->
+    <main class="max-w-6xl w-full mx-auto my-10 space-y-12">
+        <div class="text-center space-y-4 max-w-3xl mx-auto">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-blue-500/10 text-blue-400 border border-blue-500/30">
+                <span>⚡</span>
+                <span>Complete Sports Broadcasting Platform</span>
+            </div>
+            <h1 class="text-4xl md:text-6xl font-black text-white tracking-tight leading-tight uppercase">
+                Live Football <span class="text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 to-cyan-400">Scoreboard</span>
+            </h1>
+            <p class="text-base md:text-lg text-slate-400">
+                Engineered for university tournaments, live streaming, local leagues, and professional OBS Studio broadcasting with drift-free clock synchronization.
+            </p>
+        </div>
 
-            <div class="bg-gray-800 p-6 rounded-xl shadow-lg border border-gray-700 mb-8">
-                <h3 class="text-xl font-semibold text-green-400 mb-2">System Overview</h3>
-                <p class="text-gray-400">
-                    This platform serves as the central hub for managing and viewing real-time scores for the ongoing tournament. Use the buttons below to navigate to the live display or the administrative panel.
+        <!-- Portals Grid (3 Primary Interfaces) -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+
+            <!-- Portal 1: Live Match Control Room -->
+            <a href="control.html" class="interactive-card bg-slate-900/90 border border-red-500/40 rounded-2xl p-6 flex flex-col justify-between group">
+                <div class="space-y-4">
+                    <div class="w-12 h-12 rounded-xl bg-red-600/20 text-red-400 border border-red-500/30 flex items-center justify-center text-2xl font-black">
+                        🔴
+                    </div>
+                    <div>
+                        <h2 class="text-xl font-black text-white group-hover:text-red-400 transition">Live Control Room</h2>
+                        <p class="text-xs text-slate-400 mt-1">Real-time match operations console</p>
+                    </div>
+                    <ul class="text-xs text-slate-300 space-y-2 pt-2 border-t border-slate-800">
+                        <li class="flex items-center gap-2">✓ Big tactile score controls & undo</li>
+                        <li class="flex items-center gap-2">✓ Drift-free match clock & stoppage time</li>
+                        <li class="flex items-center gap-2">✓ Event logger (Goals, Cards, Subs, VAR)</li>
+                        <li class="flex items-center gap-2">✓ Live OBS mini preview</li>
+                    </ul>
+                </div>
+                <div class="mt-6 pt-4 border-t border-slate-800 flex items-center justify-between text-xs font-bold text-red-400">
+                    <span>LAUNCH CONTROL ROOM</span>
+                    <span>&rarr;</span>
+                </div>
+            </a>
+
+            <!-- Portal 2: Public Scoreboard & OBS Overlay -->
+            <a href="scoreboard.html" target="_blank" class="interactive-card bg-slate-900/90 border border-emerald-500/40 rounded-2xl p-6 flex flex-col justify-between group">
+                <div class="space-y-4">
+                    <div class="w-12 h-12 rounded-xl bg-emerald-600/20 text-emerald-400 border border-emerald-500/30 flex items-center justify-center text-2xl font-black">
+                        📺
+                    </div>
+                    <div>
+                        <h2 class="text-xl font-black text-white group-hover:text-emerald-400 transition">Scoreboard & OBS Overlay</h2>
+                        <p class="text-xs text-slate-400 mt-1">Clean, lightweight display interface</p>
+                    </div>
+                    <ul class="text-xs text-slate-300 space-y-2 pt-2 border-t border-slate-800">
+                        <li class="flex items-center gap-2">✓ Transparent background & chroma key</li>
+                        <li class="flex items-center gap-2">✓ Top TV score bug, lower thirds & cards</li>
+                        <li class="flex items-center gap-2">✓ Dynamic animated goal & card popups</li>
+                        <li class="flex items-center gap-2">✓ Zero lag & sub-millisecond sync</li>
+                    </ul>
+                </div>
+                <div class="mt-6 pt-4 border-t border-slate-800 flex items-center justify-between text-xs font-bold text-emerald-400">
+                    <span>VIEW LIVE SCOREBOARD</span>
+                    <span>&rarr;</span>
+                </div>
+            </a>
+
+            <!-- Portal 3: Tournament & Admin Dashboard -->
+            <a href="admin.html" class="interactive-card bg-slate-900/90 border border-blue-500/40 rounded-2xl p-6 flex flex-col justify-between group">
+                <div class="space-y-4">
+                    <div class="w-12 h-12 rounded-xl bg-blue-600/20 text-blue-400 border border-blue-500/30 flex items-center justify-center text-2xl font-black">
+                        🏆
+                    </div>
+                    <div>
+                        <h2 class="text-xl font-black text-white group-hover:text-blue-400 transition">Tournament Manager</h2>
+                        <p class="text-xs text-slate-400 mt-1">Tournaments, fixtures & standings</p>
+                    </div>
+                    <ul class="text-xs text-slate-300 space-y-2 pt-2 border-t border-slate-800">
+                        <li class="flex items-center gap-2">✓ Automatic points table & goal difference</li>
+                        <li class="flex items-center gap-2">✓ Round-robin & knockout bracket generator</li>
+                        <li class="flex items-center gap-2">✓ Team rosters, club crests & colors</li>
+                        <li class="flex items-center gap-2">✓ 1-click load fixture to live match</li>
+                    </ul>
+                </div>
+                <div class="mt-6 pt-4 border-t border-slate-800 flex items-center justify-between text-xs font-bold text-blue-400">
+                    <span>OPEN ADMIN DASHBOARD</span>
+                    <span>&rarr;</span>
+                </div>
+            </a>
+
+        </div>
+
+        <!-- Quick OBS Setup Guide Strip -->
+        <div class="bg-slate-900/70 border border-slate-800 rounded-2xl p-6 flex flex-col md:flex-row items-center justify-between gap-6">
+            <div class="space-y-1">
+                <h3 class="text-base font-bold text-white flex items-center gap-2">
+                    <span>🎥</span>
+                    <span>Quick OBS Studio Setup Guide</span>
+                </h3>
+                <p class="text-xs text-slate-400">
+                    Add a new <strong>Browser Source</strong> in OBS &bull; Set URL to <code class="text-emerald-400 bg-slate-950 px-2 py-0.5 rounded">scoreboard.html</code> &bull; Set Width: 1920, Height: 1080.
                 </p>
             </div>
+            <button onclick="copyOverlayLink()" id="btn-quick-copy" class="px-5 py-2.5 rounded-xl font-bold text-xs bg-indigo-600 hover:bg-indigo-500 text-white transition whitespace-nowrap shadow-lg shadow-indigo-600/30">
+                Copy OBS Browser Source URL
+            </button>
+        </div>
+    </main>
 
-            <!-- Button Container -->
-            <div class="flex flex-col md:flex-row justify-center items-center gap-6">
+    <!-- Footer -->
+    <footer class="max-w-6xl w-full mx-auto py-6 border-t border-slate-800 text-center flex flex-col sm:flex-row items-center justify-between text-xs text-slate-500 gap-4">
+        <div>
+            Platform Architecture & Engineering by
+            <a href="https://howlader-mehedi-hasan.github.io/portfoleo/" target="_blank" rel="noopener noreferrer" class="brand-name hover:underline">
+                Howlader Mehedi Hasan
+            </a>
+        </div>
+        <div class="text-[11px] text-slate-600 font-mono">
+            ScorePulse Pro v2.0 &bull; Local & Connected Hybrid Mode
+        </div>
+    </footer>
 
-                <!-- Control Panel Button -->
-                <a href="control.html" target="_blank" class="w-full md:w-1/2 interactive-button
-                    flex flex-col items-center justify-center p-6 bg-red-600 text-white
-                    font-bold text-xl uppercase rounded-xl hover:bg-red-700 transition duration-300">
-                    <svg class="w-8 h-8 mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.527.272 1.042.482 1.579.612a1.724 1.724 0 002.573-1.066z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
-                    <span>Open Control Panel</span>
-                    <span class="text-sm font-normal opacity-80 mt-1">(ADMIN ONLY)</span>
-                </a>
-
-                <!-- Scoreboard Button (Live View) -->
-                <a href="scoreboard.html" target="_blank" class="w-full md:w-1/2 interactive-button
-                    flex flex-col items-center justify-center p-6 bg-green-600 text-white
-                    font-bold text-xl uppercase rounded-xl hover:bg-green-700 transition duration-300">
-                    <svg class="w-8 h-8 mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14m-12 0H9"></path></svg>
-                    <span>View Live Scoreboard</span>
-                    <span class="text-sm font-normal opacity-80 mt-1">(PUBLIC VIEW)</span>
-                </a>
-            </div>
-        </main>
-
-        <!-- Footer / Creator Link -->
-        <footer class="p-4 bg-gray-900 text-center border-t border-gray-700">
-            <p class="text-gray-500 text-sm">
-                Project by:
-                <a href="https://howlader-mehedi-hasan.github.io/portfoleo/" target="_blank" rel="noopener noreferrer"
-                   class="text-green-500 hover:text-green-400 font-medium transition duration-150">
-                    Howlader Mehedi Hasan
-                </a>
-            </p>
-        </footer>
-
-    </div>
+    <script>
+        function copyOverlayLink() {
+            const url = new URL('scoreboard.html?scene=scorebug', window.location.href).href;
+            navigator.clipboard.writeText(url).then(() => {
+                const btn = document.getElementById('btn-quick-copy');
+                const prev = btn.textContent;
+                btn.textContent = '✓ URL Copied to Clipboard!';
+                setTimeout(() => { btn.textContent = prev; }, 2500);
+            }).catch(() => {
+                prompt('Copy this OBS Browser Source URL:', url);
+            });
+        }
+    </script>
 </body>
 </html>

@@ -3,499 +3,605 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Scoreboard Control Panel</title>
-    <!-- Load Tailwind CSS -->
+    <title>ScorePulse Pro | Real-TV Broadcast Control Room</title>
     <script src="https://cdn.tailwindcss.com"></script>
-    <style>
-        /* Custom CSS for a clean, full-screen layout and fixed control panel */
-        body {
-            font-family: 'Inter', sans-serif;
-            background-color: #f0f4f8; /* Light gray background for the overall page */
-            display: flex;
-            min-height: 100vh;
-            margin: 0;
-            overflow-x: hidden;
-            justify-content: center;
-        }
-
-        /* Control Panel Styling - Now takes up the whole screen space */
-        #control-panel {
-            width: 100%; 
-            max-width: 800px; /* Max width for desktop readability */
-            background-color: #1e293b; /* Dark slate background */
-            color: white;
-            padding: 1.5rem;
-            min-height: 100vh;
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2); 
-            /* Added padding-bottom to ensure the bottom content is visible above the keyboard on mobile */
-            padding-bottom: 5rem;
-        }
-
-        /* Creator link (bottom-right) */
-        .creator-section {
-            position: fixed;
-            bottom: 20px;
-            right: 20px;
-            z-index: 9999;
-        }
-        .creator-link {
-            color: #cfe8ff; /* light blue to show on dark background */
-            text-decoration: none;
-            font-size: 13px;
-            font-weight: 600;
-            background: rgba(255,255,255,0.03);
-            padding: 6px 10px;
-            border-radius: 6px;
-            border: 1px solid rgba(255,255,255,0.04);
-        }
-        .creator-link:hover {
-            text-decoration: underline;
-        }
-    </style>
+    <link rel="stylesheet" href="css/broadcast.css">
+    <link rel="stylesheet" href="css/control.css">
 </head>
-<body>
+<body class="p-2 md:p-6 pb-24">
 
-    <!-- 1. CONTROL PANEL (This is the entire content of this file) -->
-    <div id="control-panel">
-        <h2 class="text-3xl font-bold mb-6 border-b border-blue-500 pb-2 text-blue-400">Live Scoreboard Manager</h2>
-
-        <!-- Color Customization -->
-        <div class="mb-6 p-4 rounded-lg bg-slate-700 shadow-md">
-            <h3 class="font-semibold mb-3 text-blue-300 border-b border-slate-600 pb-2">Display Colors</h3>
-            
-            <div class="flex items-center mb-3">
-                <label for="bg-color-input" class="w-1/2 text-sm">Main Background Color:</label>
-                <input type="color" id="bg-color-input" value="#3b82f6" onchange="handleColorChange('bg', this.value)" class="w-1/2 h-8 rounded-md cursor-pointer">
+    <!-- Top Broadcast Header -->
+    <header class="max-w-7xl mx-auto mb-5 flex flex-wrap items-center justify-between gap-4 bg-slate-900/90 backdrop-blur border border-slate-800 rounded-xl p-4 shadow-xl">
+        <div class="flex items-center space-x-3">
+            <div class="w-10 h-10 rounded-lg bg-red-600 flex items-center justify-center font-black text-sm text-white shadow-lg shadow-red-500/30">
+                LIVE
             </div>
-            
-            <!-- ROW CONTAINER COLOR INPUT -->
-            <div class="flex items-center mb-3">
-                <label for="row-color-input" class="w-1/2 text-sm">Row Container Color:</label>
-                <input type="color" id="row-color-input" value="#dddddd" onchange="handleColorChange('row', this.value)" class="w-1/2 h-8 rounded-md cursor-pointer">
-            </div>
-
-            <!-- ELEMENT BOX COLOR INPUT -->
-            <div class="flex items-center mb-3">
-                <label for="box-color-input" class="w-1/2 text-sm">Element Box Color:</label>
-                <input type="color" id="box-color-input" value="#ffffff" onchange="handleColorChange('box', this.value)" class="w-1/2 h-8 rounded-md cursor-pointer">
-            </div>
-
-            <!-- OPACITY SLIDER (Affects ONLY the Main Background) -->
-            <div class="flex items-center mb-3">
-                <label for="bg-opacity-input" class="w-1/2 text-sm">Background Opacity:</label>
-                <input type="range" id="bg-opacity-input" min="0" max="1" step="0.05" value="1" oninput="handleOpacityChange(this.value)" class="w-1/2">
-            </div>
-
-            <div class="flex items-center">
-                <label for="text-color-input" class="w-1/2 text-sm">Text Color:</label>
-                <input type="color" id="text-color-input" value="#000000" onchange="handleColorChange('text', this.value)" class="w-1/2 h-8 rounded-md cursor-pointer">
-            </div>
-        </div>
-
-        <!-- Timer Controls -->
-        <div class="mb-6 p-4 rounded-lg bg-slate-700 shadow-md">
-            <h3 class="font-semibold mb-3 text-blue-300 border-b border-slate-600 pb-2">Timer Control (MM:SS)</h3>
-            <div class="flex space-x-2 mb-3">
-                <input type="number" id="timer-minutes" placeholder="MM" min="0" max="99" value="45" class="w-1/3 p-1 rounded bg-slate-800 text-white text-center text-sm">
-                <input type="number" id="timer-seconds" placeholder="SS" min="0" max="59" value="00" class="w-1/3 p-1 rounded bg-slate-800 text-white text-center text-sm">
-                <button onclick="setInitialTime()" class="w-1/3 bg-blue-500 hover:bg-blue-700 text-white text-xs font-bold py-1 px-1 rounded-lg transition duration-150">SET</button>
-            </div>
-            <div class="flex space-x-2">
-                <button onclick="startTimer()" id="start-btn" class="flex-1 bg-green-500 hover:bg-green-700 text-white font-bold py-2 rounded-lg transition duration-150">START</button>
-                <button onclick="stopTimer()" id="stop-btn" disabled class="flex-1 bg-yellow-500 hover:bg-yellow-700 text-white font-bold py-2 rounded-lg transition duration-150 opacity-50 cursor-not-allowed">STOP</button>
-                <button onclick="resetTimer()" class="flex-1 bg-red-500 hover:bg-red-700 text-white font-bold py-2 rounded-lg transition duration-150">RESET</button>
-            </div>
-        </div>
-
-        <!-- Score Controls - REFINED LAYOUT -->
-        <div class="mb-6 p-4 rounded-lg bg-slate-700 shadow-md">
-            <h3 class="font-semibold mb-3 text-blue-300 border-b border-slate-600 pb-2">Score Updates</h3>
-            <div class="space-y-3">
-                <div class="flex items-center space-x-2">
-                    <span class="flex-1 text-sm" id="home-score-label">Home Score:</span>
-                    <button onclick="handleScoreChange('home', 1)" class="w-10 bg-green-600 hover:bg-green-800 text-white font-bold py-1 rounded-lg">+</button>
-                    <button onclick="handleScoreChange('home', -1)" class="w-10 bg-red-600 hover:bg-red-800 text-white font-bold py-1 rounded-lg">-</button>
-                </div>
-                <div class="flex items-center space-x-2">
-                    <span class="flex-1 text-sm" id="away-score-label">Away Score:</span>
-                    <button onclick="handleScoreChange('away', 1)" class="w-10 bg-green-600 hover:bg-green-800 text-white font-bold py-1 rounded-lg">+</button>
-                    <button onclick="handleScoreChange('away', -1)" class="w-10 bg-red-600 hover:bg-red-800 text-white font-bold py-1 rounded-lg">-</button>
-                </div>
-            </div>
-        </div>
-
-        <!-- Text Customization (Dynamic Inputs) - REORGANIZED -->
-        <div class="p-4 rounded-lg bg-slate-700 shadow-md space-y-4">
-            <h3 class="text-lg font-bold text-blue-300 border-b border-slate-600 pb-2">Text Customization</h3>
-
-            <!-- Group 1: Game Details -->
             <div>
-                <h4 class="text-sm font-semibold mb-2 text-slate-300">Game Details</h4>
-                <label class="block mb-2">
-                    <span class="text-xs font-medium">Event Message (Top):</span>
-                    <input type="text" id="eventMessage-input" oninput="handleTextUpdate('eventMessage', this.value)" class="w-full mt-1 p-1 rounded bg-slate-800 text-white text-sm" value="Message for the event">
-                </label>
-                <!-- <div class="flex items-center space-x-2 mb-2">
-                    <button onclick="generateCommentary()" id="commentary-btn" class="flex-1 bg-purple-600 hover:bg-purple-800 text-white text-xs font-bold py-2 rounded-lg transition duration-150">
-                        <span id="commentary-text">Commentary ✨</span>
-                    </button>
-                </div> -->
-                <label class="block">
-                    <span class="text-xs font-medium">Bottom Text/Source:</span>
-                    <input type="text" id="bottomText-input" oninput="handleTextUpdate('bottomText', this.value)" class="w-full mt-1 p-1 rounded bg-slate-800 text-white text-sm" value="HMH.Live.radio.NWU">
-                </label>
-            </div>
-
-            <!-- Group 2: Home Team -->
-            <div>
-                <h4 class="text-sm font-semibold mb-2 text-slate-300">Home Team</h4>
-                <label class="block mb-2">
-                    <span class="text-xs font-medium">Home Team Name:</span>
-                    <input type="text" id="homeName-input" oninput="handleTextUpdate('homeName', this.value)" class="w-full mt-1 p-1 rounded bg-slate-800 text-white text-sm" value="Home Team">
-                </label>
-                <label class="block">
-                    <span class="text-xs font-medium">Home Description:</span>
-                    <input type="text" id="homeDesc-input" oninput="handleTextUpdate('homeDesc', this.value)" class="w-full mt-1 p-1 rounded bg-slate-800 text-white text-sm" value="Home Team Description">
-                </label>
-            </div>
-
-            <!-- Group 3: Away Team -->
-            <div>
-                <h4 class="text-sm font-semibold mb-2 text-slate-300">Away Team</h4>
-                <label class="block mb-2">
-                    <span class="text-xs font-medium">Away Team Name:</span>
-                    <input type="text" id="awayName-input" oninput="handleTextUpdate('awayName', this.value)" class="w-full mt-1 p-1 rounded bg-slate-800 text-white text-sm" value="Away Team">
-                </label>
-                <label class="block">
-                    <span class="text-xs font-medium">Away Description:</span>
-                    <input type="text" id="awayDesc-input" oninput="handleTextUpdate('awayDesc', this.value)" class="w-full mt-1 p-1 rounded bg-slate-800 text-white text-sm" value="Away Team Description">
-                </label>
+                <h1 class="text-xl md:text-2xl font-black tracking-tight text-white flex items-center gap-2">
+                    BROADCAST CONTROL ROOM
+                    <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-400 border border-blue-500/30">v3.0 TV</span>
+                </h1>
+                <p class="text-xs text-slate-400">Multi-Scene OBS Studio, Real-TV Themes, Squads & Drift-Free Clock</p>
             </div>
         </div>
-        
-        <!-- Broadcast Tools -->
-        <div class="mt-6 p-4 rounded-lg bg-slate-700 shadow-md space-y-4">
-            <h3 class="text-lg font-bold text-blue-300 border-b border-slate-600 pb-2">Broadcast Tools</h3>
-            <button onclick="copyObsLink()" id="copy-link-btn" class="w-full bg-indigo-500 hover:bg-indigo-700 text-white font-bold py-2 rounded-lg transition duration-150 flex items-center justify-center">
-                <span id="copy-text">Copy OBS Overlay Link (for scoreboard.html)</span>
+
+        <div class="flex flex-wrap items-center gap-2.5">
+            <div id="sync-pill" class="flex items-center space-x-2 px-3 py-1.5 rounded-full text-xs font-bold bg-blue-500/10 text-blue-400 border border-blue-500/30">
+                <span class="w-2 h-2 rounded-full bg-blue-400 animate-ping"></span>
+                <span id="sync-status-text">Local Broadcast</span>
+            </div>
+            <button onclick="saveResultToTournament()" class="tactile-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-400 border border-emerald-500/30" title="Save Score to Linked Tournament Fixture">
+                Save Result
             </button>
+            <button onclick="undoLastAction()" class="tactile-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700" title="Undo (Ctrl+Z)">
+                Undo
+            </button>
+            <a href="admin.html" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700">
+                Admin
+            </a>
+            <a href="index.html" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700">
+                Portal
+            </a>
+        </div>
+    </header>
+
+    <!-- Studio Navigation Tabs -->
+    <nav class="max-w-7xl mx-auto mb-6 flex flex-wrap gap-2">
+        <button onclick="switchStudioTab('desk')" id="tab-btn-desk" class="studio-tab active px-4 py-2.5 rounded-xl font-bold text-xs uppercase tracking-wider bg-slate-900 text-slate-300 border border-slate-800">
+            Live Match Desk
+        </button>
+        <button onclick="switchStudioTab('scenes')" id="tab-btn-scenes" class="studio-tab px-4 py-2.5 rounded-xl font-bold text-xs uppercase tracking-wider bg-slate-900 text-slate-300 border border-slate-800">
+            OBS Scene Deck & URLs
+        </button>
+        <button onclick="switchStudioTab('players')" id="tab-btn-players" class="studio-tab px-4 py-2.5 rounded-xl font-bold text-xs uppercase tracking-wider bg-slate-900 text-slate-300 border border-slate-800">
+            Player Lists & Lineup
+        </button>
+        <button onclick="switchStudioTab('themes')" id="tab-btn-themes" class="studio-tab px-4 py-2.5 rounded-xl font-bold text-xs uppercase tracking-wider bg-slate-900 text-slate-300 border border-slate-800">
+            Themes & Transitions
+        </button>
+    </nav>
+
+    <!-- Main Workspace Grid -->
+    <main class="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+        <!-- LEFT 8 COLS: TABBED STUDIO WORKSPACE -->
+        <div class="lg:col-span-8 space-y-6">
+
+            <!-- TAB 1: LIVE MATCH DESK -->
+            <section id="panel-desk" class="space-y-6">
+                <!-- 1. Score Operator -->
+                <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 shadow-xl">
+                    <div class="flex items-center justify-between pb-3 mb-4 border-b border-slate-800">
+                        <span class="text-xs font-bold text-slate-400 tracking-wider uppercase">Live Score Operation</span>
+                        <span id="match-period-badge" class="px-2.5 py-0.5 rounded-full text-xs font-black uppercase bg-red-500/20 text-red-400 border border-red-500/30">1st Half</span>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-11 gap-4 items-center">
+                        <!-- Home Team -->
+                        <div class="md:col-span-5 bg-slate-800/80 p-4 rounded-xl border border-slate-700 flex flex-col items-center">
+                            <select id="home-team-preset-select" onchange="ControlPlayers.applyTeamPreset('home', this.value)" class="w-full mb-2 bg-slate-950 border border-slate-700 rounded px-2 py-1 text-[11px] font-bold text-emerald-400"></select>
+                            <div class="flex items-center space-x-2 mb-2 w-full justify-center">
+                                <span class="w-3 h-3 rounded-full flex-shrink-0" id="home-color-indicator" style="background:#dc2626;"></span>
+                                <input type="text" id="homeCode-input" maxlength="8" oninput="handleTextUpdate('homeCode', this.value.toUpperCase())" class="bg-slate-900/90 border border-slate-700 text-center text-xs font-black uppercase text-amber-400 rounded px-1.5 py-1 w-16" value="HOM" title="Short Code">
+                                <input type="text" id="homeName-input" oninput="handleTextUpdate('homeName', this.value)" class="bg-transparent text-center text-base md:text-lg font-black uppercase text-white focus:outline-none focus:ring-1 focus:ring-blue-500 rounded px-1 flex-1 min-w-0" value="Home Team">
+                            </div>
+                            <div class="flex items-center space-x-1.5 w-full mb-1">
+                                <select id="homeLogo-select" onchange="handleLogoSelect('home', this.value)" class="flex-1 bg-slate-900 border border-slate-700 rounded px-2 py-1 text-[11px] text-slate-200">
+                                    <option value="">Default Crest</option>
+                                    <option value="Logo/CSE.png">Logo: CSE</option>
+                                    <option value="Logo/EEE.png">Logo: EEE</option>
+                                    <option value="Logo/BBA.png">Logo: BA HUNTERS (BBA)</option>
+                                    <option value="Logo/English.png">Logo: English Elegance</option>
+                                    <option value="Logo/LAW.png">Logo: LAW</option>
+                                    <option value="Logo/Civil.png">Logo: CIVIL SPARTAN</option>
+                                    <option value="flag:BAN">Flag: Bangladesh (BAN)</option>
+                                    <option value="flag:SRI">Flag: Sri Lanka (SRI)</option>
+                                    <option value="flag:IND">Flag: India (IND)</option>
+                                    <option value="flag:PAK">Flag: Pakistan (PAK)</option>
+                                    <option value="flag:NEP">Flag: Nepal (NEP)</option>
+                                    <option value="flag:MDV">Flag: Maldives (MDV)</option>
+                                    <option value="flag:ARG">Flag: Argentina (ARG)</option>
+                                    <option value="flag:BRA">Flag: Brazil (BRA)</option>
+                                    <option value="flag:ENG">Flag: England (ENG)</option>
+                                    <option value="flag:FRA">Flag: France (FRA)</option>
+                                    <option value="flag:GER">Flag: Germany (GER)</option>
+                                    <option value="flag:ESP">Flag: Spain (ESP)</option>
+                                    <option value="custom">Custom Image / URL</option>
+                                </select>
+                                <label class="cursor-pointer px-2 py-1 rounded bg-slate-700 hover:bg-slate-600 text-[11px] font-bold text-white">
+                                    Upload
+                                    <input type="file" accept="image/*" class="hidden" onchange="handleLogoUpload('home', event)">
+                                </label>
+                            </div>
+                            <div class="text-6xl font-black font-mono my-2 text-white" id="homeScore-display">0</div>
+                            <div class="flex items-center space-x-2 mt-2 w-full">
+                                <button onclick="handleScoreChange('home', 1)" class="tactile-btn flex-1 py-3 bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xl rounded-lg">+1</button>
+                                <button onclick="handleScoreChange('home', -1)" class="tactile-btn w-12 py-3 bg-rose-700 hover:bg-rose-600 text-white font-black text-xl rounded-lg">-1</button>
+                                <button onclick="openGoalModal('home')" class="tactile-btn px-3 py-3 bg-amber-500 hover:bg-amber-400 text-black font-bold text-xs uppercase rounded-lg">⚽ Goal</button>
+                            </div>
+                        </div>
+
+                        <div class="md:col-span-1 text-center py-1">
+                            <span class="text-2xl font-black text-slate-600">VS</span>
+                        </div>
+
+                        <!-- Away Team -->
+                        <div class="md:col-span-5 bg-slate-800/80 p-4 rounded-xl border border-slate-700 flex flex-col items-center">
+                            <select id="away-team-preset-select" onchange="ControlPlayers.applyTeamPreset('away', this.value)" class="w-full mb-2 bg-slate-950 border border-slate-700 rounded px-2 py-1 text-[11px] font-bold text-blue-400"></select>
+                            <div class="flex items-center space-x-2 mb-2 w-full justify-center">
+                                <input type="text" id="awayName-input" oninput="handleTextUpdate('awayName', this.value)" class="bg-transparent text-center text-base md:text-lg font-black uppercase text-white focus:outline-none focus:ring-1 focus:ring-blue-500 rounded px-1 flex-1 min-w-0" value="Away Team">
+                                <input type="text" id="awayCode-input" maxlength="8" oninput="handleTextUpdate('awayCode', this.value.toUpperCase())" class="bg-slate-900/90 border border-slate-700 text-center text-xs font-black uppercase text-amber-400 rounded px-1.5 py-1 w-16" value="AWY" title="Short Code">
+                                <span class="w-3 h-3 rounded-full flex-shrink-0" id="away-color-indicator" style="background:#2563eb;"></span>
+                            </div>
+                            <div class="flex items-center space-x-1.5 w-full mb-1">
+                                <select id="awayLogo-select" onchange="handleLogoSelect('away', this.value)" class="flex-1 bg-slate-900 border border-slate-700 rounded px-2 py-1 text-[11px] text-slate-200">
+                                    <option value="">Default Crest</option>
+                                    <option value="Logo/CSE.png">Logo: CSE</option>
+                                    <option value="Logo/EEE.png">Logo: EEE</option>
+                                    <option value="Logo/BBA.png">Logo: BA HUNTERS (BBA)</option>
+                                    <option value="Logo/English.png">Logo: English Elegance</option>
+                                    <option value="Logo/LAW.png">Logo: LAW</option>
+                                    <option value="Logo/Civil.png">Logo: CIVIL SPARTAN</option>
+                                    <option value="flag:BAN">Flag: Bangladesh (BAN)</option>
+                                    <option value="flag:SRI">Flag: Sri Lanka (SRI)</option>
+                                    <option value="flag:IND">Flag: India (IND)</option>
+                                    <option value="flag:PAK">Flag: Pakistan (PAK)</option>
+                                    <option value="flag:NEP">Flag: Nepal (NEP)</option>
+                                    <option value="flag:MDV">Flag: Maldives (MDV)</option>
+                                    <option value="flag:ARG">Flag: Argentina (ARG)</option>
+                                    <option value="flag:BRA">Flag: Brazil (BRA)</option>
+                                    <option value="flag:ENG">Flag: England (ENG)</option>
+                                    <option value="flag:FRA">Flag: France (FRA)</option>
+                                    <option value="flag:GER">Flag: Germany (GER)</option>
+                                    <option value="flag:ESP">Flag: Spain (ESP)</option>
+                                    <option value="custom">Custom Image / URL</option>
+                                </select>
+                                <label class="cursor-pointer px-2 py-1 rounded bg-slate-700 hover:bg-slate-600 text-[11px] font-bold text-white">
+                                    Upload
+                                    <input type="file" accept="image/*" class="hidden" onchange="handleLogoUpload('away', event)">
+                                </label>
+                            </div>
+                            <div class="text-6xl font-black font-mono my-2 text-white" id="awayScore-display">0</div>
+                            <div class="flex items-center space-x-2 mt-2 w-full">
+                                <button onclick="openGoalModal('away')" class="tactile-btn px-3 py-3 bg-amber-500 hover:bg-amber-400 text-black font-bold text-xs uppercase rounded-lg">⚽ Goal</button>
+                                <button onclick="handleScoreChange('away', -1)" class="tactile-btn w-12 py-3 bg-rose-700 hover:bg-rose-600 text-white font-black text-xl rounded-lg">-1</button>
+                                <button onclick="handleScoreChange('away', 1)" class="tactile-btn flex-1 py-3 bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xl rounded-lg">+1</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 2. Match Clock -->
+                <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 shadow-xl">
+                    <div class="flex items-center justify-between pb-3 mb-4 border-b border-slate-800">
+                        <span class="text-xs font-bold text-slate-400 tracking-wider uppercase">Match Clock System</span>
+                        <span class="text-xs text-slate-400 font-mono">Timestamp Drift-Free Engine</span>
+                    </div>
+                    <div class="flex flex-col md:flex-row items-center justify-between gap-4">
+                        <div class="flex items-baseline space-x-2">
+                            <div id="live-timer-text" class="text-5xl font-mono font-black tracking-wider text-amber-400">00:00</div>
+                            <div id="live-stoppage-text" class="text-xl font-mono font-bold text-rose-500"></div>
+                        </div>
+                        <div class="flex items-center space-x-3 w-full md:w-auto">
+                            <button onclick="toggleTimer()" id="btn-timer-toggle" class="tactile-btn flex-1 md:flex-none px-6 py-3 rounded-xl font-black text-lg bg-emerald-600 text-white flex items-center justify-center space-x-2 min-w-[130px]">
+                                <span id="timer-toggle-icon">▶</span>
+                                <span id="timer-toggle-label">START</span>
+                            </button>
+                            <button onclick="resetMatchClock()" class="tactile-btn px-4 py-3 rounded-xl font-bold text-sm bg-slate-800 text-slate-300 border border-slate-700">Reset</button>
+                        </div>
+                    </div>
+                    <div class="mt-4 pt-4 border-t border-slate-800/80 flex flex-wrap gap-2">
+                        <button onclick="setMatchPeriod('1H')" class="tactile-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-800 text-slate-200 border border-slate-700">1H (00:00)</button>
+                        <button onclick="setMatchPeriod('HT')" class="tactile-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-800 text-amber-400 border border-slate-700">HT (45:00)</button>
+                        <button onclick="setMatchPeriod('2H')" class="tactile-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-800 text-slate-200 border border-slate-700">2H (45:00)</button>
+                        <button onclick="setMatchPeriod('ET1')" class="tactile-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-800 text-slate-200 border border-slate-700">ET1 (90:00)</button>
+                        <button onclick="setMatchPeriod('ET2')" class="tactile-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-800 text-slate-200 border border-slate-700">ET2 (105:00)</button>
+                        <button onclick="setMatchPeriod('FT')" class="tactile-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-800 text-rose-400 border border-slate-700">FT (90:00)</button>
+                    </div>
+                    <div class="mt-4 pt-4 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-4">
+                        <div class="flex items-center space-x-1">
+                            <span class="text-xs font-semibold text-slate-400 uppercase mr-1">Stoppage:</span>
+                            <button onclick="setStoppageTime(0)" class="tactile-btn px-2 py-1 rounded text-xs bg-slate-800 text-slate-300">0</button>
+                            <button onclick="setStoppageTime(1)" class="tactile-btn px-2 py-1 rounded text-xs bg-slate-800 text-slate-300">+1'</button>
+                            <button onclick="setStoppageTime(2)" class="tactile-btn px-2 py-1 rounded text-xs bg-slate-800 text-slate-300">+2'</button>
+                            <button onclick="setStoppageTime(3)" class="tactile-btn px-2 py-1 rounded text-xs bg-slate-800 text-slate-300">+3'</button>
+                            <button onclick="setStoppageTime(4)" class="tactile-btn px-2 py-1 rounded text-xs bg-slate-800 text-slate-300">+4'</button>
+                            <button onclick="setStoppageTime(5)" class="tactile-btn px-2 py-1 rounded text-xs bg-slate-800 text-slate-300">+5'</button>
+                        </div>
+                        <div class="flex items-center space-x-2">
+                            <input type="number" id="timer-minutes" min="0" max="150" value="00" class="w-14 p-1.5 rounded bg-slate-800 border border-slate-700 text-white text-center text-sm font-mono">
+                            <span class="text-slate-500 font-bold">:</span>
+                            <input type="number" id="timer-seconds" min="0" max="59" value="00" class="w-14 p-1.5 rounded bg-slate-800 border border-slate-700 text-white text-center text-sm font-mono">
+                            <button onclick="applyCustomTime()" class="tactile-btn px-3 py-1.5 bg-blue-600 text-white font-bold text-xs rounded">SET</button>
+                            <button onclick="adjustTimeSeconds(60)" class="tactile-btn px-2 py-1.5 bg-slate-800 text-slate-300 text-xs rounded">+1m</button>
+                            <button onclick="adjustTimeSeconds(-60)" class="tactile-btn px-2 py-1.5 bg-slate-800 text-slate-300 text-xs rounded">-1m</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3. Match Events & Banners -->
+                <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 shadow-xl">
+                    <div class="flex items-center justify-between pb-3 mb-4 border-b border-slate-800">
+                        <span class="text-xs font-bold text-slate-400 tracking-wider uppercase">Match Events & On-Air Graphics</span>
+                        <button onclick="clearActiveGraphic()" class="text-xs text-rose-400 hover:underline">Dismiss Active Banner</button>
+                    </div>
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-4">
+                        <button onclick="openCardModal('yellow')" class="tactile-btn p-3 bg-amber-500/20 text-amber-400 border border-amber-500/40 rounded-xl font-bold text-sm">🟨 Yellow Card</button>
+                        <button onclick="openCardModal('red')" class="tactile-btn p-3 bg-red-500/20 text-red-400 border border-red-500/40 rounded-xl font-bold text-sm">🟥 Red Card</button>
+                        <button onclick="openSubstitutionModal()" class="tactile-btn p-3 bg-cyan-500/20 text-cyan-400 border border-cyan-500/40 rounded-xl font-bold text-sm">🔄 Substitution</button>
+                        <button onclick="triggerQuickGraphic('var')" class="tactile-btn p-3 bg-purple-500/20 text-purple-400 border border-purple-500/40 rounded-xl font-bold text-sm">📺 VAR Check</button>
+                    </div>
+                    <div class="bg-slate-950/60 rounded-xl p-3 border border-slate-800 max-h-44 overflow-y-auto">
+                        <div id="events-timeline-list" class="space-y-2"></div>
+                    </div>
+                </div>
+
+                <!-- 4. Match Stats -->
+                <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 shadow-xl">
+                    <div class="flex items-center justify-between pb-3 mb-4 border-b border-slate-800">
+                        <span class="text-xs font-bold text-slate-400 tracking-wider uppercase">Live Match Statistics</span>
+                        <button onclick="toggleStatsOverlay()" id="btn-toggle-stats" class="px-3 py-1 rounded text-xs font-bold bg-indigo-600 text-white">Toggle Stats Scene</button>
+                    </div>
+                    <div class="space-y-4">
+                        <div>
+                            <div class="flex justify-between text-xs font-bold text-slate-300 mb-1">
+                                <span id="possession-home-val">50%</span>
+                                <span class="text-slate-500 uppercase">Ball Possession</span>
+                                <span id="possession-away-val">50%</span>
+                            </div>
+                            <input type="range" id="possession-slider" min="10" max="90" value="50" oninput="handlePossessionChange(this.value)" class="w-full h-2 bg-slate-700 rounded-lg cursor-pointer">
+                        </div>
+                        <div class="grid grid-cols-2 md:grid-cols-4 gap-3 pt-2">
+                            <div class="bg-slate-800/60 p-2.5 rounded-lg border border-slate-700/60 flex flex-col items-center">
+                                <span class="text-xs text-slate-400 font-semibold mb-1">Total Shots</span>
+                                <div class="flex items-center space-x-3">
+                                    <button onclick="adjustStat('shots', 'home', 1)" class="px-2 py-0.5 rounded bg-emerald-600 text-white text-xs font-bold">+</button>
+                                    <span class="font-mono font-bold" id="stat-shots-display">0 - 0</span>
+                                    <button onclick="adjustStat('shots', 'away', 1)" class="px-2 py-0.5 rounded bg-emerald-600 text-white text-xs font-bold">+</button>
+                                </div>
+                            </div>
+                            <div class="bg-slate-800/60 p-2.5 rounded-lg border border-slate-700/60 flex flex-col items-center">
+                                <span class="text-xs text-slate-400 font-semibold mb-1">On Target</span>
+                                <div class="flex items-center space-x-3">
+                                    <button onclick="adjustStat('shotsOnTarget', 'home', 1)" class="px-2 py-0.5 rounded bg-emerald-600 text-white text-xs font-bold">+</button>
+                                    <span class="font-mono font-bold" id="stat-shotsOnTarget-display">0 - 0</span>
+                                    <button onclick="adjustStat('shotsOnTarget', 'away', 1)" class="px-2 py-0.5 rounded bg-emerald-600 text-white text-xs font-bold">+</button>
+                                </div>
+                            </div>
+                            <div class="bg-slate-800/60 p-2.5 rounded-lg border border-slate-700/60 flex flex-col items-center">
+                                <span class="text-xs text-slate-400 font-semibold mb-1">Corners</span>
+                                <div class="flex items-center space-x-3">
+                                    <button onclick="adjustStat('corners', 'home', 1)" class="px-2 py-0.5 rounded bg-emerald-600 text-white text-xs font-bold">+</button>
+                                    <span class="font-mono font-bold" id="stat-corners-display">0 - 0</span>
+                                    <button onclick="adjustStat('corners', 'away', 1)" class="px-2 py-0.5 rounded bg-emerald-600 text-white text-xs font-bold">+</button>
+                                </div>
+                            </div>
+                            <div class="bg-slate-800/60 p-2.5 rounded-lg border border-slate-700/60 flex flex-col items-center">
+                                <span class="text-xs text-slate-400 font-semibold mb-1">Fouls</span>
+                                <div class="flex items-center space-x-3">
+                                    <button onclick="adjustStat('fouls', 'home', 1)" class="px-2 py-0.5 rounded bg-emerald-600 text-white text-xs font-bold">+</button>
+                                    <span class="font-mono font-bold" id="stat-fouls-display">0 - 0</span>
+                                    <button onclick="adjustStat('fouls', 'away', 1)" class="px-2 py-0.5 rounded bg-emerald-600 text-white text-xs font-bold">+</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB 2: OBS MULTI-SCENE DECK & DEDICATED URLS -->
+            <section id="panel-scenes" class="space-y-6 hidden">
+                <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 shadow-xl">
+                    <h2 class="text-sm font-black text-white uppercase tracking-wider mb-1">Multi-Scene OBS Control Deck</h2>
+                    <p class="text-xs text-slate-400 mb-4">Each scene has its own dedicated OBS Browser Source URL, independent theme, TV transition, and live ON AIR / OFF AIR switch.</p>
+
+                    <!-- Create New Custom Scene -->
+                    <div class="bg-slate-950/60 border border-slate-800 rounded-xl p-4 mb-5">
+                        <div class="text-xs font-bold text-blue-400 uppercase mb-2">+ Add Custom OBS Scene</div>
+                        <div class="grid grid-cols-1 sm:grid-cols-4 gap-2">
+                            <input type="text" id="new-scene-name" placeholder="Scene name (e.g. Halftime)" class="bg-slate-800 border border-slate-700 rounded-lg p-2 text-xs text-white">
+                            <select id="new-scene-template" class="bg-slate-800 border border-slate-700 rounded-lg p-2 text-xs text-white"></select>
+                            <select id="new-scene-theme" class="bg-slate-800 border border-slate-700 rounded-lg p-2 text-xs text-white"></select>
+                            <button onclick="ControlScenes.addCustomScene()" class="tactile-btn px-3 py-2 bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs rounded-lg">Create Scene</button>
+                        </div>
+                    </div>
+
+                    <!-- Scene Cards -->
+                    <div id="scene-deck-grid" class="space-y-4"></div>
+                </div>
+            </section>
+
+            <!-- TAB 3: PLAYER LISTS & LINEUPS -->
+            <section id="panel-players" class="space-y-6 hidden">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <!-- Home Squad -->
+                    <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 shadow-xl space-y-4">
+                        <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                            <div>
+                                <h3 id="home-squad-team-title" class="font-black text-white text-base">Home Team</h3>
+                                <span class="text-[11px] text-slate-400">Home Squad & Starting XI</span>
+                            </div>
+                            <input type="text" id="homeFormation-input" oninput="handleTextUpdate('homeFormation', this.value)" class="w-20 p-1.5 rounded bg-slate-800 border border-slate-700 text-center text-xs font-bold text-amber-400" value="4-3-3" title="Formation">
+                        </div>
+                        <select id="players-home-preset-select" onchange="ControlPlayers.applyTeamPreset('home', this.value)" class="w-full bg-slate-950 border border-slate-700 rounded p-2 text-xs font-bold text-emerald-400"></select>
+                        <div class="flex flex-wrap gap-1.5">
+                            <input type="number" id="home-add-num" placeholder="#" min="0" max="99" class="w-12 p-1.5 rounded bg-slate-800 border border-slate-700 text-xs text-white text-center">
+                            <input type="text" id="home-add-name" placeholder="Player name" class="flex-1 min-w-[110px] p-1.5 rounded bg-slate-800 border border-slate-700 text-xs text-white">
+                            <select id="home-add-pos" class="p-1.5 rounded bg-slate-800 border border-slate-700 text-xs text-white">
+                                <option value="GK">GK</option><option value="DF">DF</option><option value="MF" selected>MF</option><option value="FW">FW</option>
+                            </select>
+                            <label class="flex items-center gap-1 text-[11px] text-slate-300 px-1"><input type="checkbox" id="home-add-starter" checked>XI</label>
+                            <button onclick="ControlPlayers.addPlayer('home')" class="tactile-btn px-3 py-1.5 rounded bg-emerald-600 text-white font-bold text-xs">Add</button>
+                        </div>
+                        <div id="home-squad-list" class="space-y-2 max-h-96 overflow-y-auto pr-1"></div>
+                    </div>
+
+                    <!-- Away Squad -->
+                    <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 shadow-xl space-y-4">
+                        <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                            <div>
+                                <h3 id="away-squad-team-title" class="font-black text-white text-base">Away Team</h3>
+                                <span class="text-[11px] text-slate-400">Away Squad & Starting XI</span>
+                            </div>
+                            <input type="text" id="awayFormation-input" oninput="handleTextUpdate('awayFormation', this.value)" class="w-20 p-1.5 rounded bg-slate-800 border border-slate-700 text-center text-xs font-bold text-amber-400" value="4-4-2" title="Formation">
+                        </div>
+                        <select id="players-away-preset-select" onchange="ControlPlayers.applyTeamPreset('away', this.value)" class="w-full bg-slate-950 border border-slate-700 rounded p-2 text-xs font-bold text-blue-400"></select>
+                        <div class="flex flex-wrap gap-1.5">
+                            <input type="number" id="away-add-num" placeholder="#" min="0" max="99" class="w-12 p-1.5 rounded bg-slate-800 border border-slate-700 text-xs text-white text-center">
+                            <input type="text" id="away-add-name" placeholder="Player name" class="flex-1 min-w-[110px] p-1.5 rounded bg-slate-800 border border-slate-700 text-xs text-white">
+                            <select id="away-add-pos" class="p-1.5 rounded bg-slate-800 border border-slate-700 text-xs text-white">
+                                <option value="GK">GK</option><option value="DF">DF</option><option value="MF" selected>MF</option><option value="FW">FW</option>
+                            </select>
+                            <label class="flex items-center gap-1 text-[11px] text-slate-300 px-1"><input type="checkbox" id="away-add-starter" checked>XI</label>
+                            <button onclick="ControlPlayers.addPlayer('away')" class="tactile-btn px-3 py-1.5 rounded bg-emerald-600 text-white font-bold text-xs">Add</button>
+                        </div>
+                        <div id="away-squad-list" class="space-y-2 max-h-96 overflow-y-auto pr-1"></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB 4: VISUAL THEMES & TRANSITIONS STUDIO -->
+            <section id="panel-themes" class="space-y-6 hidden">
+                <!-- Target Scene Bar -->
+                <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 shadow-xl flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                        <h2 class="text-sm font-black text-white uppercase tracking-wider">Themes & Transitions Studio</h2>
+                        <p class="text-xs text-slate-400">Preview every theme & transition visually, then click to apply to the selected scene.</p>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs text-slate-400 font-bold">Editing Scene:</span>
+                        <select id="design-target-scene" onchange="ControlThemes.switchTargetScene(this.value)" class="bg-slate-800 border border-slate-700 rounded-lg p-2 text-xs text-white font-bold"></select>
+                    </div>
+                </div>
+
+                <!-- 1. Visual Theme Gallery -->
+                <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 shadow-xl space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
+                        <h3 class="text-xs font-bold text-slate-300 uppercase tracking-wider">1. Visual Theme Gallery (Click Any Theme to Apply)</h3>
+                        <div class="flex items-center gap-2">
+                            <button onclick="ControlThemes.cloneCurrentTheme()" class="tactile-btn px-3 py-1.5 rounded-lg bg-blue-600 text-white text-xs font-bold">+ Save as Custom Theme</button>
+                            <button onclick="ControlThemes.resetSelectedTheme()" class="px-3 py-1.5 rounded-lg bg-slate-800 text-rose-400 border border-slate-700 text-xs font-bold">Reset / Delete</button>
+                        </div>
+                    </div>
+                    <div id="theme-visual-gallery" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3"></div>
+                </div>
+
+                <!-- 2. Visual Transition Gallery -->
+                <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 shadow-xl space-y-4">
+                    <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                        <h3 class="text-xs font-bold text-slate-300 uppercase tracking-wider">2. Broadcast Transitions (Hover to Preview, Click to Apply & Test)</h3>
+                        <button onclick="replayPreviewTransition()" class="px-3 py-1 rounded-lg bg-indigo-600/20 text-indigo-400 border border-indigo-500/30 text-xs font-bold">▶ Replay in Monitor</button>
+                    </div>
+                    <div id="transition-visual-gallery" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3"></div>
+                </div>
+
+                <!-- 3. Customize Selected Theme Colors & Elements -->
+                <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 shadow-xl space-y-4">
+                    <h3 class="text-xs font-bold text-slate-300 uppercase tracking-wider border-b border-slate-800 pb-3">3. Customize Colors, Layout & Center Badge</h3>
+
+                    <div id="theme-studio-color-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5"></div>
+
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs pt-2 border-t border-slate-800">
+                        <label class="flex items-center space-x-2 cursor-pointer bg-slate-800/60 p-2 rounded-lg">
+                            <input type="checkbox" id="toggle-showLogos" onchange="handleBoolUpdate('showLogos', this.checked)" checked>
+                            <span>Flag Wings</span>
+                        </label>
+                        <label class="flex items-center space-x-2 cursor-pointer bg-slate-800/60 p-2 rounded-lg">
+                            <input type="checkbox" id="toggle-showCenterBadge" onchange="handleBoolUpdate('showCenterBadge', this.checked)" checked>
+                            <span>Center Badge</span>
+                        </label>
+                        <label class="flex items-center space-x-2 cursor-pointer bg-slate-800/60 p-2 rounded-lg">
+                            <input type="checkbox" id="toggle-showTimer" onchange="handleBoolUpdate('showTimer', this.checked)" checked>
+                            <span>Timer Drawer</span>
+                        </label>
+                        <label class="flex items-center space-x-2 cursor-pointer bg-slate-800/60 p-2 rounded-lg">
+                            <input type="checkbox" id="toggle-angledWings" onchange="handleSlantToggle(this.checked)" checked>
+                            <span>Angled Wings</span>
+                        </label>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2 border-t border-slate-800">
+                        <div class="space-y-2">
+                            <div class="text-xs font-bold text-slate-400 uppercase">Center Badge Content</div>
+                            <div class="grid grid-cols-2 gap-2">
+                                <input type="text" id="centerBrandLeft-input" oninput="handleTextUpdate('centerBrandLeft', this.value)" class="p-2 rounded bg-slate-800 border border-slate-700 text-white text-xs font-bold" placeholder="Sponsor (e.g. TECNO)">
+                                <input type="text" id="centerBrandRight-input" oninput="handleTextUpdate('centerBrandRight', this.value)" class="p-2 rounded bg-slate-800 border border-slate-700 text-white text-xs font-bold" placeholder="League (e.g. SAFF)">
+                            </div>
+                            <input type="text" id="centerTitle-input" oninput="handleTextUpdate('centerTitle', this.value)" class="w-full p-2 rounded bg-slate-800 border border-slate-700 text-white text-xs font-bold" placeholder="Main Title">
+                            <input type="text" id="centerSubtitle-input" oninput="handleTextUpdate('centerSubtitle', this.value)" class="w-full p-2 rounded bg-slate-800 border border-slate-700 text-white text-xs" placeholder="Subtitle / Year">
+                            <div class="flex items-center space-x-2">
+                                <button onclick="handleTextUpdate('centerLogo', TeamPresets.TOURNAMENT_LOGO)" class="px-2.5 py-1.5 rounded bg-blue-600/20 hover:bg-blue-600/30 text-xs font-bold text-blue-400 border border-blue-500/30 whitespace-nowrap">NWU 2026 Logo</button>
+                                <label class="flex-1 text-center cursor-pointer px-2 py-1.5 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200">
+                                    Upload Center Logo
+                                    <input type="file" accept="image/*" class="hidden" onchange="handleLogoUpload('center', event)">
+                                </label>
+                                <button onclick="handleTextUpdate('centerLogo', '')" class="px-2.5 py-1.5 rounded bg-slate-800 text-xs text-rose-400 border border-slate-700">Clear</button>
+                            </div>
+                        </div>
+                        <div class="space-y-2">
+                            <div class="text-xs font-bold text-slate-400 uppercase">Additional Match & Ticker Text</div>
+                            <input type="text" id="tournamentName-input" oninput="handleTextUpdate('tournamentName', this.value)" class="w-full p-2 rounded bg-slate-800 border border-slate-700 text-white text-xs" placeholder="Tournament Name">
+                            <input type="text" id="eventMessage-input" oninput="handleTextUpdate('eventMessage', this.value)" class="w-full p-2 rounded bg-slate-800 border border-slate-700 text-white text-xs" placeholder="Event Message / Ticker">
+                            <input type="text" id="bottomText-input" oninput="handleTextUpdate('bottomText', this.value)" class="w-full p-2 rounded bg-slate-800 border border-slate-700 text-white text-xs" placeholder="Bottom Text">
+                            <div class="grid grid-cols-2 gap-2">
+                                <input type="text" id="homeDesc-input" oninput="handleTextUpdate('homeDesc', this.value)" class="w-full p-2 rounded bg-slate-800 border border-slate-700 text-white text-xs" placeholder="Home Desc">
+                                <input type="text" id="awayDesc-input" oninput="handleTextUpdate('awayDesc', this.value)" class="w-full p-2 rounded bg-slate-800 border border-slate-700 text-white text-xs" placeholder="Away Desc">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
         </div>
 
+        <!-- RIGHT 4 COLS: CLEAN STICKY LIVE BROADCAST MONITOR -->
+        <aside class="lg:col-span-4 space-y-5 lg:sticky lg:top-4 self-start">
+
+            <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 shadow-xl space-y-4">
+                <div class="flex items-center justify-between pb-3 border-b border-slate-800">
+                    <span class="text-xs font-bold text-slate-400 tracking-wider uppercase">Live Broadcast Monitor</span>
+                    <button onclick="openActiveSceneWindow()" class="text-xs text-blue-400 hover:underline font-bold">Open Window ↗</button>
+                </div>
+
+                <!-- Quick ON AIR Switches -->
+                <div id="quick-scene-switches" class="flex flex-wrap gap-1.5"></div>
+
+                <!-- Preview Canvas -->
+                <div class="preview-box w-full h-52 rounded-lg border border-slate-700 relative overflow-hidden flex items-center justify-center p-2">
+                    <div id="live-mini-preview" class="w-full h-full flex items-center justify-center"></div>
+                </div>
+
+                <div class="flex items-center justify-between text-xs text-slate-400">
+                    <span>Scene: <strong id="preview-layout-name" class="text-slate-200">Main Score Bug</strong></span>
+                    <button onclick="replayPreviewTransition()" class="text-xs font-bold text-indigo-400 hover:text-indigo-300">▶ Test Transition</button>
+                </div>
+
+                <!-- Scale & Opacity Quick Sliders -->
+                <div class="grid grid-cols-2 gap-3 pt-2 border-t border-slate-800">
+                    <div>
+                        <div class="flex justify-between text-[11px] text-slate-300 mb-1">
+                            <span>Scale</span>
+                            <span id="scale-val-label">100%</span>
+                        </div>
+                        <input type="range" id="overlay-scale-input" min="0.6" max="1.5" step="0.05" value="1.0" oninput="handleScaleChange(this.value)" class="w-full h-1.5 bg-slate-700 rounded-lg cursor-pointer">
+                    </div>
+                    <div>
+                        <div class="flex justify-between text-[11px] text-slate-300 mb-1">
+                            <span>Opacity</span>
+                            <span id="opacity-val-label">98%</span>
+                        </div>
+                        <input type="range" id="bg-opacity-input" min="0" max="1" step="0.05" value="0.98" oninput="handleOpacityChange(this.value)" class="w-full h-1.5 bg-slate-700 rounded-lg cursor-pointer">
+                    </div>
+                </div>
+
+                <div class="flex gap-2">
+                    <button onclick="copyActiveSceneUrl()" class="tactile-btn flex-1 py-2.5 px-3 bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs rounded-xl">
+                        Copy Active Scene OBS URL
+                    </button>
+                    <select id="chroma-select" onchange="handleChromaChange(this.value)" class="bg-slate-800 border border-slate-700 rounded-xl px-2 text-xs text-white">
+                        <option value="transparent">Transparent</option>
+                        <option value="green">Green Key</option>
+                        <option value="blue">Blue Key</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="bg-red-950/20 border border-red-900/40 rounded-xl p-3">
+                <button onclick="confirmResetMatch()" class="w-full py-2 bg-red-600/20 hover:bg-red-600/30 text-red-400 font-bold text-xs uppercase rounded-lg border border-red-600/40">Reset Full Match Data</button>
+            </div>
+
+        </aside>
+    </main>
+
+    <!-- MODAL 1: GOAL LOGGER (WITH SQUAD PICKER) -->
+    <div id="goal-modal" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
+            <h3 class="text-xl font-black text-amber-400">⚽ LOG GOAL & SCORER</h3>
+            <input type="hidden" id="modal-goal-team" value="home">
+            <div class="grid grid-cols-2 gap-2">
+                <button type="button" onclick="setGoalModalTeam('home')" id="goal-team-btn-home" class="py-2 rounded-lg font-bold text-xs border border-emerald-500 bg-emerald-500/20 text-emerald-400">Home Team</button>
+                <button type="button" onclick="setGoalModalTeam('away')" id="goal-team-btn-away" class="py-2 rounded-lg font-bold text-xs border border-slate-700 bg-slate-800 text-slate-400">Away Team</button>
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-slate-300 mb-1">Select Player from Squad:</label>
+                <select id="goal-player-select" class="w-full p-2.5 rounded-lg bg-slate-800 border border-slate-700 text-white text-sm"></select>
+            </div>
+            <input type="text" id="goal-player-name" placeholder="Or type custom player name..." class="w-full p-2.5 rounded-lg bg-slate-800 border border-slate-700 text-white text-sm">
+            <input type="text" id="goal-assist-name" placeholder="Assist by (Optional)" class="w-full p-2.5 rounded-lg bg-slate-800 border border-slate-700 text-white text-sm">
+            <select id="goal-type-select" class="w-full p-2.5 rounded-lg bg-slate-800 border border-slate-700 text-white text-sm">
+                <option value="goal">Normal Goal</option>
+                <option value="penalty">Penalty Goal</option>
+                <option value="owngoal">Own Goal</option>
+            </select>
+            <div class="flex justify-end gap-3 pt-3 border-t border-slate-800">
+                <button onclick="closeModal('goal-modal')" class="px-4 py-2 text-slate-400 font-bold text-xs">Cancel</button>
+                <button onclick="submitGoalModal()" class="tactile-btn px-6 py-2.5 rounded-lg bg-amber-500 text-black font-black text-sm uppercase">Record Goal</button>
+            </div>
+        </div>
     </div>
 
-    <!-- JAVASCRIPT LOGIC - FOR ALL CONTROL AND STATE MANAGEMENT -->
-    <script>
-        // Global state object
-        let state = {
-            homeName: "Home Team", awayName: "Away Team", homeScore: 0, awayScore: 0,
-            eventMessage: "Message for the event", homeDesc: "Home Team Description",
-            awayDesc: "Away Team Description", bottomText: "HMH.Live.radio.NWU",
-            timerSeconds: 0, timerRunning: false, timerInterval: null,
-            bgColor: "#3b82f6", boxBgColor: "#ffffff", rowBgColor: "#dddddd", 
-            bgOpacity: 1.0, textColor: "#000000"
-        };
-
-        const $ = (id) => document.getElementById(id);
-        const STORAGE_KEY = 'SCOREBOARD_STATE';
-        const MAX_RETRIES = 5;
-
-        // --- Data Persistence and Synchronization ---
-
-        function saveStateToLocalStorage() {
-            try {
-                // Save without the timerInterval and timerRunning state, as they are dynamic/local
-                const stateToSave = { ...state };
-                delete stateToSave.timerInterval;
-                // Keep timerSeconds for display/reset consistency
-                localStorage.setItem(STORAGE_KEY, JSON.stringify(stateToSave));
-            } catch (e) {
-                console.error("Could not save state to localStorage", e);
-            }
-        }
-
-        function loadStateFromLocalStorage() {
-            try {
-                const savedState = localStorage.getItem(STORAGE_KEY);
-                if (savedState) {
-                    const parsedState = JSON.parse(savedState);
-                    Object.keys(parsedState).forEach(key => {
-                        if (key in state && key !== 'timerInterval') {
-                            state[key] = parsedState[key];
-                        }
-                    });
-                    return true;
-                }
-                return false;
-            } catch (e) {
-                console.error("Could not load state from localStorage", e);
-                return false;
-            }
-        }
-        
-        // --- API CALL FUNCTION ---
-        async function fetchWithRetry(url, options, retries = 0) {
-            try {
-                const response = await fetch(url, options);
-                if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
-                return response;
-            } catch (error) {
-                if (retries < MAX_RETRIES) {
-                    const delay = Math.pow(2, retries) * 1000;
-                    console.warn(`Request failed (${error.message}). Retrying in ${delay / 1000}s...`);
-                    await new Promise(resolve => setTimeout(resolve, delay));
-                    return fetchWithRetry(url, options, retries + 1);
-                } else {
-                    throw new Error(`Request failed after ${MAX_RETRIES} retries: ${error.message}`);
-                }
-            }
-        }
-
-        async function generateCommentary() {
-            const btn = $('commentary-btn');
-            const originalText = $('commentary-text').textContent;
-            
-            $('commentary-text').textContent = 'Generating...';
-            btn.disabled = true;
-
-            const userQuery = `Generate a punchy, high-energy headline or blurb (under 10 words) for a football scoreboard based on this current status: Home Team: ${state.homeName}, Away Team: ${state.awayName}, Score: ${state.homeScore} - ${state.awayScore}. Focus on the action!`;
-            
-            const apiKey = ""; 
-            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`;
-
-            const payload = {
-                contents: [{ parts: [{ text: userQuery }] }],
-                systemInstruction: { parts: [{ text: "You are a witty, professional sports commentator. Provide only the concise headline." }] },
-            };
-            
-            try {
-                const response = await fetchWithRetry(apiUrl, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(payload)
-                });
-                
-                const result = await response.json();
-                const text = result.candidates?.[0]?.content?.parts?.[0]?.text;
-
-                if (text) {
-                    // Update the state and the input field
-                    state.eventMessage = text.trim().replace(/"/g, ''); // Clean up quotes
-                    $('eventMessage-input').value = state.eventMessage;
-                    saveStateToLocalStorage();
-                } else {
-                    console.error("Gemini API response missing text content:", result);
-                    state.eventMessage = "Error: Commentary Failed";
-                    $('eventMessage-input').value = state.eventMessage;
-                    saveStateToLocalStorage();
-                }
-
-            } catch (e) {
-                console.error("Error calling Gemini API:", e);
-                state.eventMessage = "LLM Failed. Check Console.";
-                $('eventMessage-input').value = state.eventMessage;
-                saveStateToLocalStorage();
-            } finally {
-                // Restore button state
-                $('commentary-text').textContent = originalText;
-                btn.disabled = false;
-            }
-        }
-
-        // --- Control Panel Functions ---
-
-        function handleScoreChange(team, delta) {
-            if (team === 'home') {
-                state.homeScore = Math.max(0, state.homeScore + delta);
-            } else if (team === 'away') {
-                state.awayScore = Math.max(0, state.awayScore + delta);
-            }
-            updateControlPanelInputs(); // Update UI
-            saveStateToLocalStorage();   // Sync state
-        }
-
-        function handleTextUpdate(key, value) {
-            state[key] = value;
-            saveStateToLocalStorage();   // Sync state
-        }
-
-        function handleColorChange(type, value) {
-            if (type === 'bg') {
-                state.bgColor = value;
-            } else if (type === 'box') {
-                state.boxBgColor = value;
-            } else if (type === 'row') {
-                state.rowBgColor = value;
-            } else if (type === 'text') {
-                state.textColor = value;
-            }
-            
-            // Update control panel inputs (to reflect hex if needed)
-            updateControlPanelInputs();
-            saveStateToLocalStorage();   // Sync state
-        }
-
-        function handleOpacityChange(value) {
-            state.bgOpacity = parseFloat(value);
-            saveStateToLocalStorage();   // Sync state
-        }
-
-        function startTimer() {
-            if (state.timerRunning) return;
-            state.timerRunning = true;
-            state.timerInterval = setInterval(() => {
-                state.timerSeconds++;
-                saveStateToLocalStorage(); // Sync state on tick
-            }, 1000);
-            updateControlPanelInputs();
-            saveStateToLocalStorage();
-        }
-
-        function stopTimer() {
-            if (!state.timerRunning) return;
-            state.timerRunning = false;
-            clearInterval(state.timerInterval);
-            state.timerInterval = null; // Clear interval ID
-            updateControlPanelInputs();
-            saveStateToLocalStorage();
-        }
-
-        function resetTimer() {
-            stopTimer();
-            state.timerSeconds = 0;
-            updateControlPanelInputs(); // Resets timer inputs and display button states
-            saveStateToLocalStorage();
-        }
-
-        function setInitialTime() {
-            stopTimer();
-            let minutes = parseInt($('timer-minutes').value) || 0;
-            let seconds = parseInt($('timer-seconds').value) || 0;
-
-            if (seconds >= 60) {
-                minutes += Math.floor(seconds / 60);
-                seconds = seconds % 60;
-            }
-
-            state.timerSeconds = (minutes * 60) + seconds;
-            updateControlPanelInputs(); // Updates timer display in input fields
-            saveStateToLocalStorage();
-        }
-
-        /**
-         * Converts total seconds into MM:SS format (needed locally to update input fields).
-         */
-        function formatTime(totalSeconds) {
-            const minutes = Math.floor(totalSeconds / 60);
-            const seconds = totalSeconds % 60;
-            return {
-                minutes: String(minutes).padStart(2, '0'),
-                seconds: String(seconds).padStart(2, '0')
-            };
-        }
-
-        /**
-         * Updates control panel inputs to reflect the state.
-         */
-        function updateControlPanelInputs() {
-            // Text Inputs
-            $('eventMessage-input').value = state.eventMessage;
-            $('homeName-input').value = state.homeName;
-            $('awayName-input').value = state.awayName;
-            $('homeDesc-input').value = state.homeDesc;
-            $('awayDesc-input').value = state.awayDesc;
-            $('bottomText-input').value = state.bottomText;
-            
-            // Color and Opacity Inputs
-            $('bg-color-input').value = state.bgColor;
-            $('box-color-input').value = state.boxBgColor;
-            $('row-color-input').value = state.rowBgColor; 
-            $('text-color-input').value = state.textColor;
-            $('bg-opacity-input').value = state.bgOpacity;
-
-            // Timer inputs
-            const timeParts = formatTime(state.timerSeconds);
-            $('timer-minutes').value = timeParts.minutes;
-            $('timer-seconds').value = timeParts.seconds;
-
-            // Score Labels
-            $('home-score-label').textContent = `${state.homeName} Score:`;
-            $('away-score-label').textContent = `${state.awayName} Score:`;
-            
-            // Button States
-            $('start-btn').disabled = state.timerRunning;
-            $('stop-btn').disabled = !state.timerRunning;
-            $('start-btn').classList.toggle('opacity-50', state.timerRunning);
-            $('start-btn').classList.toggle('cursor-not-allowed', state.timerRunning);
-            $('stop-btn').classList.toggle('opacity-50', !state.timerRunning);
-            $('stop-btn').classList.toggle('cursor-not-allowed', !state.timerRunning);
-        }
-
-        
-        // --- OBS Link Functionality ---
-        function copyObsLink() {
-            // CRITICAL: The URL now points to the separate scoreboard.html file
-            const url = window.location.origin + window.location.pathname.replace('control_panel.html', 'scoreboard.html') + '#obs-mode';
-            
-            const copyTextEl = $('copy-text');
-
-            const tempInput = document.createElement('input');
-            tempInput.value = url;
-            document.body.appendChild(tempInput);
-            tempInput.select();
-            
-            try {
-                // Using document.execCommand('copy') for better iframe compatibility
-                const successful = document.execCommand('copy');
-                if (successful) {
-                    copyTextEl.textContent = 'Link Copied!';
-                } else {
-                    copyTextEl.textContent = 'Copy Failed!';
-                    console.error('Copy command failed.');
-                }
-            } catch (err) {
-                copyTextEl.textContent = 'Copy Failed!';
-                console.error('Could not copy text using execCommand: ', err);
-            }
-            
-            document.body.removeChild(tempInput);
-            setTimeout(() => copyTextEl.textContent = 'Copy OBS Overlay Link (for scoreboard.html)', 2000);
-        }
-
-        /**
-         * Initialization
-         */
-        window.onload = function() {
-            // 1. Try to load saved state
-            const loaded = loadStateFromLocalStorage();
-            
-            if (!loaded) {
-                // If no saved state, ensure default inputs are used
-                setInitialTime();
-                
-                // Link all initial input values to the state
-                state.bgColor = $('bg-color-input').value;
-                state.boxBgColor = $('box-color-input').value;
-                state.rowBgColor = $('row-color-input').value;
-                state.textColor = $('text-color-input').value;
-                state.bgOpacity = parseFloat($('bg-opacity-input').value);
-
-                document.querySelectorAll('input[type="text"]').forEach(input => {
-                    const key = input.id.split('-')[0];
-                    if (state.hasOwnProperty(key)) {
-                        state[key] = input.value;
-                    }
-                });
-            }
-
-            // 2. Initial UI render and state sync
-            updateControlPanelInputs();
-            saveStateToLocalStorage();
-        };
-
-    </script>
-
-    <div class="creator-section">
-        <a href="https://howlader-mehedi-hasan.github.io/portfoleo/" target="_blank" rel="noopener noreferrer" class="creator-link">Created by Mehedi Hasan</a>
+    <!-- MODAL 2: CARD LOGGER (WITH SQUAD PICKER) -->
+    <div id="card-modal" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
+            <h3 id="card-modal-title" class="text-xl font-black text-amber-400">🟨 LOG CARD</h3>
+            <input type="hidden" id="modal-card-type" value="yellow_card">
+            <select id="card-team-select" onchange="refreshCardPlayerSelect()" class="w-full p-2.5 rounded-lg bg-slate-800 border border-slate-700 text-white text-sm">
+                <option value="home">Home Team</option>
+                <option value="away">Away Team</option>
+            </select>
+            <select id="card-player-select" class="w-full p-2.5 rounded-lg bg-slate-800 border border-slate-700 text-white text-sm"></select>
+            <input type="text" id="card-player-name" placeholder="Or type player name..." class="w-full p-2.5 rounded-lg bg-slate-800 border border-slate-700 text-white text-sm">
+            <input type="text" id="card-reason" placeholder="Reason (Optional)" class="w-full p-2.5 rounded-lg bg-slate-800 border border-slate-700 text-white text-sm">
+            <div class="flex justify-end gap-3 pt-3 border-t border-slate-800">
+                <button onclick="closeModal('card-modal')" class="px-4 py-2 text-slate-400 font-bold text-xs">Cancel</button>
+                <button onclick="submitCardModal()" class="tactile-btn px-6 py-2.5 rounded-lg bg-amber-500 text-black font-black text-sm uppercase">Record Card</button>
+            </div>
+        </div>
     </div>
+
+    <!-- MODAL 3: SUBSTITUTION (WITH SQUAD PICKER) -->
+    <div id="sub-modal" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
+            <h3 class="text-xl font-black text-cyan-400">🔄 SUBSTITUTION</h3>
+            <select id="sub-team-select" onchange="refreshSubPlayerSelects()" class="w-full p-2.5 rounded-lg bg-slate-800 border border-slate-700 text-white text-sm">
+                <option value="home">Home Team</option>
+                <option value="away">Away Team</option>
+            </select>
+            <div>
+                <label class="block text-xs font-bold text-emerald-400 mb-1">▲ Player IN:</label>
+                <select id="sub-in-select" class="w-full p-2 rounded-lg bg-slate-800 border border-slate-700 text-white text-xs mb-1.5"></select>
+                <input type="text" id="sub-player-in" placeholder="Or type player IN..." class="w-full p-2 rounded-lg bg-slate-800 border border-slate-700 text-white text-xs">
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-rose-400 mb-1">▼ Player OUT:</label>
+                <select id="sub-out-select" class="w-full p-2 rounded-lg bg-slate-800 border border-slate-700 text-white text-xs mb-1.5"></select>
+                <input type="text" id="sub-player-out" placeholder="Or type player OUT..." class="w-full p-2 rounded-lg bg-slate-800 border border-slate-700 text-white text-xs">
+            </div>
+            <div class="flex justify-end gap-3 pt-3 border-t border-slate-800">
+                <button onclick="closeModal('sub-modal')" class="px-4 py-2 text-slate-400 font-bold text-xs">Cancel</button>
+                <button onclick="submitSubModal()" class="tactile-btn px-6 py-2.5 rounded-lg bg-cyan-500 text-black font-black text-sm uppercase">Record Sub</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Creator Link -->
+    <div class="fixed bottom-4 right-4 z-40">
+        <a href="https://howlader-mehedi-hasan.github.io/portfoleo/" target="_blank" rel="noopener noreferrer" class="text-xs text-blue-300/70 hover:text-blue-200 bg-slate-900/70 px-2.5 py-1 rounded border border-slate-800">
+            Created by Mehedi Hasan
+        </a>
+    </div>
+
+    <!-- Core & Studio Scripts -->
+    <script src="js/core/timer.js"></script>
+    <script src="js/modules/themes.js"></script>
+    <script src="js/modules/teams-presets.js"></script>
+    <script src="js/core/state.js"></script>
+    <script src="js/core/sync.js"></script>
+    <script src="js/modules/overlays.js"></script>
+    <script src="js/modules/tournaments.js"></script>
+    <script src="js/ui/control-scenes.js"></script>
+    <script src="js/ui/control-players.js"></script>
+    <script src="js/ui/control-themes.js"></script>
+    <script src="js/ui/control-app.js"></script>
 </body>
 </html>
