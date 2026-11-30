@@ -273,17 +273,120 @@
                 [0, 'MIZAN', 'MF'],
                 [0, 'HAFIZ', 'DF']
             ])
+        },
+        'nwu_amigos': {
+            id: 'nwu_amigos',
+            name: 'NWU Amigos',
+            fullName: 'NWU Amigos',
+            shortCode: 'AMG',
+            primaryColor: '#059669',
+            secondaryColor: '#ffffff',
+            logo: 'Logo/Amigose.png',
+            manager: 'NWU Amigos',
+            players: makeRoster('amg', [
+                [7, 'ASAD', 'MF', true],
+                [10, 'SOHEL', 'FW'],
+                [1, 'AROJ', 'GK'],
+                [8, 'KALLOL', 'MF'],
+                [17, 'SHAMIM', 'MF'],
+                [21, 'MAHEDI', 'MF'],
+                [34, 'ANIS', 'DF'],
+                [5, 'TANBIR', 'DF'],
+                [75, 'SHAKIL', 'MF'],
+                [0, 'SHAKIL', 'DF'],
+                [99, 'MAHRUF', 'FW'],
+                [3, 'TAJUL', 'DF'],
+                [10, 'MILON', 'FW'],
+                [11, 'BIPLOB', 'FW'],
+                [3, 'ARIF', 'DF']
+            ])
         }
     };
+
+    const CUSTOM_TEAMS_KEY = 'SPORTS_CUSTOM_TEAMS';
+
+    function loadCustomTeams() {
+        if (typeof localStorage === 'undefined') return {};
+        try {
+            const raw = localStorage.getItem(CUSTOM_TEAMS_KEY);
+            return raw ? JSON.parse(raw) : {};
+        } catch (e) {
+            return {};
+        }
+    }
+
+    function saveCustomTeamsMap(map) {
+        if (typeof localStorage === 'undefined') return;
+        try {
+            localStorage.setItem(CUSTOM_TEAMS_KEY, JSON.stringify(map));
+        } catch (e) {
+            console.warn('Failed to save custom teams:', e);
+        }
+    }
+
+    let customTeams = loadCustomTeams();
+
+    function parseRosterText(text, prefix = 'team') {
+        const lines = String(text || '').split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+        return lines.map((line, idx) => {
+            const parts = line.split(',').map(s => s.trim());
+            const num = parseInt(parts[0], 10);
+            const pos = (parts[2] || 'MF').toUpperCase();
+            const validPos = ['GK', 'DF', 'MF', 'FW'].includes(pos) ? pos : 'MF';
+            return {
+                id: `${prefix}_${idx + 1}_${Date.now().toString(36).slice(-3)}`,
+                number: Number.isFinite(num) ? num : 0,
+                name: parts[1] || parts[0] || `Player ${idx + 1}`,
+                position: validPos,
+                isStarter: idx < 11,
+                captain: /^(c|true|yes|captain)$/i.test(parts[3] || ''),
+                goals: 0,
+                yellowCards: 0,
+                redCards: 0
+            };
+        });
+    }
+
+    function formatRosterText(players = []) {
+        return players.map(p => `${p.number}, ${p.name}, ${p.position || 'MF'}${p.captain ? ', C' : ''}`).join('\n');
+    }
 
     return {
         TEAM_PRESETS,
         TOURNAMENT_LOGO: 'Logo/Fotball_2026_logo.png',
+        parseRosterText,
+        formatRosterText,
         getTeamList() {
-            return Object.values(TEAM_PRESETS);
+            return Object.values({ ...TEAM_PRESETS, ...customTeams });
         },
         getTeam(id) {
-            return TEAM_PRESETS[id] || null;
+            return customTeams[id] || TEAM_PRESETS[id] || null;
+        },
+        isCustomOrOverridden(id) {
+            return Boolean(customTeams[id]);
+        },
+        saveCustomTeam(team) {
+            const id = (team.id || '').trim() || ('custom_' + (team.shortCode || team.name || Date.now()).toLowerCase().replace(/[^a-z0-9]+/g, '_'));
+            const entry = {
+                id,
+                name: (team.name || 'New Team').trim(),
+                fullName: (team.fullName || team.name || 'New Team').trim(),
+                shortCode: (team.shortCode || (team.name || 'TM').slice(0, 4)).trim().toUpperCase(),
+                primaryColor: team.primaryColor || '#2563eb',
+                secondaryColor: team.secondaryColor || '#ffffff',
+                logo: team.logo || '',
+                manager: (team.manager || '').trim(),
+                players: Array.isArray(team.players) ? team.players : []
+            };
+            customTeams[id] = entry;
+            saveCustomTeamsMap(customTeams);
+            return entry;
+        },
+        deleteCustomTeam(id) {
+            if (!customTeams[id]) return false;
+            delete customTeams[id];
+            saveCustomTeamsMap(customTeams);
+            return true;
         }
     };
 }));

@@ -11,7 +11,7 @@
 <body class="p-2 md:p-6 pb-24">
 
     <!-- Top Broadcast Header -->
-    <header class="max-w-7xl mx-auto mb-5 flex flex-wrap items-center justify-between gap-4 bg-slate-900/90 backdrop-blur border border-slate-800 rounded-xl p-4 shadow-xl">
+    <header class="w-full mb-5 flex flex-wrap items-center justify-between gap-4 bg-slate-900/90 backdrop-blur border border-slate-800 rounded-xl p-4 shadow-xl">
         <div class="flex items-center space-x-3">
             <div class="w-10 h-10 rounded-lg bg-red-600 flex items-center justify-center font-black text-sm text-white shadow-lg shadow-red-500/30">
                 LIVE
@@ -30,14 +30,14 @@
                 <span class="w-2 h-2 rounded-full bg-blue-400 animate-ping"></span>
                 <span id="sync-status-text">Local Broadcast</span>
             </div>
-            <button onclick="saveResultToTournament()" class="tactile-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-400 border border-emerald-500/30" title="Save Score to Linked Tournament Fixture">
-                Save Result
+            <button type="button" id="btn-ui-theme-toggle" onclick="toggleControlUiTheme()" class="tactile-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-800 hover:bg-slate-700 text-amber-400 border border-slate-700" title="Switch Control Room White / Dark Theme">
+                ☀ White Theme
             </button>
             <button onclick="undoLastAction()" class="tactile-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700" title="Undo (Ctrl+Z)">
                 Undo
             </button>
-            <a href="admin.html" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700">
-                Admin
+            <a href="scoreboard.html" target="_blank" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 hover:bg-indigo-500 text-white">
+                Open OBS Overlay ↗
             </a>
             <a href="index.html" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700">
                 Portal
@@ -45,13 +45,13 @@
         </div>
     </header>
 
-    <!-- Studio Navigation Tabs -->
-    <nav class="max-w-7xl mx-auto mb-6 flex flex-wrap gap-2">
+    <!-- Studio Navigation Tabs (Sticky on Scroll) -->
+    <nav class="w-full mb-6 flex flex-wrap gap-2 sticky top-2 z-40 bg-slate-950/90 backdrop-blur-md p-2 rounded-2xl border border-slate-800/80 shadow-xl">
         <button onclick="switchStudioTab('desk')" id="tab-btn-desk" class="studio-tab active px-4 py-2.5 rounded-xl font-bold text-xs uppercase tracking-wider bg-slate-900 text-slate-300 border border-slate-800">
             Live Match Desk
         </button>
         <button onclick="switchStudioTab('scenes')" id="tab-btn-scenes" class="studio-tab px-4 py-2.5 rounded-xl font-bold text-xs uppercase tracking-wider bg-slate-900 text-slate-300 border border-slate-800">
-            OBS Scene Deck & URLs
+            Overlay Deck & Positioning Center
         </button>
         <button onclick="switchStudioTab('players')" id="tab-btn-players" class="studio-tab px-4 py-2.5 rounded-xl font-bold text-xs uppercase tracking-wider bg-slate-900 text-slate-300 border border-slate-800">
             Player Lists & Lineup
@@ -59,13 +59,17 @@
         <button onclick="switchStudioTab('themes')" id="tab-btn-themes" class="studio-tab px-4 py-2.5 rounded-xl font-bold text-xs uppercase tracking-wider bg-slate-900 text-slate-300 border border-slate-800">
             Themes & Transitions
         </button>
+        <div class="ml-auto flex items-center bg-slate-900 border border-slate-800 rounded-xl p-1 gap-1">
+            <button type="button" id="btn-view-list" onclick="setWorkspaceView('list')" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-blue-600 text-white" title="Detailed Vertical View">☰ Detailed</button>
+            <button type="button" id="btn-view-grid" onclick="setWorkspaceView('grid')" class="px-2.5 py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white" title="Full-Width Grid View">⊞ Grid</button>
+        </div>
     </nav>
 
     <!-- Main Workspace Grid -->
-    <main class="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-6">
+    <main id="workspace-main" class="w-full grid grid-cols-1 lg:grid-cols-12 gap-6">
 
         <!-- LEFT 8 COLS: TABBED STUDIO WORKSPACE -->
-        <div class="lg:col-span-8 space-y-6">
+        <div id="workspace-left-col" class="lg:col-span-8 space-y-6">
 
             <!-- TAB 1: LIVE MATCH DESK -->
             <section id="panel-desk" class="space-y-6">
@@ -94,6 +98,7 @@
                                     <option value="Logo/English.png">Logo: English Elegance</option>
                                     <option value="Logo/LAW.png">Logo: LAW</option>
                                     <option value="Logo/Civil.png">Logo: CIVIL SPARTAN</option>
+                                    <option value="Logo/Amigose.png">Logo: NWU Amigos</option>
                                     <option value="flag:BAN">Flag: Bangladesh (BAN)</option>
                                     <option value="flag:SRI">Flag: Sri Lanka (SRI)</option>
                                     <option value="flag:IND">Flag: India (IND)</option>
@@ -117,7 +122,7 @@
                             <div class="flex items-center space-x-2 mt-2 w-full">
                                 <button onclick="handleScoreChange('home', 1)" class="tactile-btn flex-1 py-3 bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xl rounded-lg">+1</button>
                                 <button onclick="handleScoreChange('home', -1)" class="tactile-btn w-12 py-3 bg-rose-700 hover:bg-rose-600 text-white font-black text-xl rounded-lg">-1</button>
-                                <button onclick="openGoalModal('home')" class="tactile-btn px-3 py-3 bg-amber-500 hover:bg-amber-400 text-black font-bold text-xs uppercase rounded-lg">⚽ Goal</button>
+                                <button id="btn-gfx-goal-home" onclick="openGoalModal('home')" class="tactile-btn px-3 py-3 bg-amber-500 hover:bg-amber-400 text-black font-bold text-xs uppercase rounded-lg">⚽ Goal</button>
                             </div>
                         </div>
 
@@ -142,6 +147,7 @@
                                     <option value="Logo/English.png">Logo: English Elegance</option>
                                     <option value="Logo/LAW.png">Logo: LAW</option>
                                     <option value="Logo/Civil.png">Logo: CIVIL SPARTAN</option>
+                                    <option value="Logo/Amigose.png">Logo: NWU Amigos</option>
                                     <option value="flag:BAN">Flag: Bangladesh (BAN)</option>
                                     <option value="flag:SRI">Flag: Sri Lanka (SRI)</option>
                                     <option value="flag:IND">Flag: India (IND)</option>
@@ -163,19 +169,65 @@
                             </div>
                             <div class="text-6xl font-black font-mono my-2 text-white" id="awayScore-display">0</div>
                             <div class="flex items-center space-x-2 mt-2 w-full">
-                                <button onclick="openGoalModal('away')" class="tactile-btn px-3 py-3 bg-amber-500 hover:bg-amber-400 text-black font-bold text-xs uppercase rounded-lg">⚽ Goal</button>
+                                <button id="btn-gfx-goal-away" onclick="openGoalModal('away')" class="tactile-btn px-3 py-3 bg-amber-500 hover:bg-amber-400 text-black font-bold text-xs uppercase rounded-lg">⚽ Goal</button>
                                 <button onclick="handleScoreChange('away', -1)" class="tactile-btn w-12 py-3 bg-rose-700 hover:bg-rose-600 text-white font-black text-xl rounded-lg">-1</button>
                                 <button onclick="handleScoreChange('away', 1)" class="tactile-btn flex-1 py-3 bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xl rounded-lg">+1</button>
                             </div>
+                        </div>
+                    </div>
+
+                    <!-- Dynamic Center Badge & Football Icon Editor -->
+                    <div class="mt-4 pt-4 border-t border-slate-800/80 space-y-2.5">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Center Badge Text &amp; Theme Football</span>
+                            <div class="flex flex-wrap items-center gap-3">
+                                <label class="flex items-center space-x-1.5 cursor-pointer text-xs font-bold text-emerald-400 bg-slate-800/70 px-2.5 py-1 rounded-lg border border-slate-700">
+                                    <input type="checkbox" id="toggle-showCenterFootball" onchange="handleBoolUpdate('showCenterFootball', this.checked)" checked>
+                                    <span>⚽ Show Football</span>
+                                </label>
+                                <div class="flex items-center space-x-2 bg-slate-800/70 px-2.5 py-1 rounded-lg border border-slate-700 text-xs">
+                                    <span class="text-slate-300 font-semibold">Size:</span>
+                                    <input type="range" id="range-football-size" min="24" max="96" step="2" value="44" oninput="handleFootballSizeChange(this.value)" class="w-20 h-1.5 bg-slate-700 rounded-lg cursor-pointer">
+                                    <span id="label-football-size" class="font-mono font-bold text-amber-400 w-9 text-right">44px</span>
+                                </div>
+                                <div class="flex items-center space-x-2 bg-slate-800/70 px-2.5 py-1 rounded-lg border border-slate-700 text-xs">
+                                    <span class="text-slate-300 font-semibold">Out/In:</span>
+                                    <input type="range" id="range-football-outside" min="0" max="100" step="5" value="80" oninput="handleFootballOutsideChange(this.value)" class="w-20 h-1.5 bg-slate-700 rounded-lg cursor-pointer">
+                                    <span id="label-football-outside" class="font-mono font-bold text-cyan-400 whitespace-nowrap">80% / 20%</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                            <input type="text" id="centerBrandLeft-input" oninput="handleTextUpdate('centerBrandLeft', this.value)" class="p-2 rounded-lg bg-slate-800 border border-slate-700 text-white text-xs font-bold" placeholder="Left Tag (e.g. LIVE)">
+                            <input type="text" id="centerBrandRight-input" oninput="handleTextUpdate('centerBrandRight', this.value)" class="p-2 rounded-lg bg-slate-800 border border-slate-700 text-white text-xs font-bold" placeholder="League (e.g. SAFF)">
+                            <input type="text" id="centerTitle-input" oninput="handleTextUpdate('centerTitle', this.value)" class="p-2 rounded-lg bg-slate-800 border border-slate-700 text-white text-xs font-bold" placeholder="Title (CHAMPIONSHIP)">
+                            <input type="text" id="centerSubtitle-input" oninput="handleTextUpdate('centerSubtitle', this.value)" class="p-2 rounded-lg bg-slate-800 border border-slate-700 text-white text-xs" placeholder="Subtitle (2026)">
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1">
+                            <input type="text" id="tournamentName-input" oninput="handleTextUpdate('tournamentName', this.value)" class="p-2 rounded-lg bg-slate-800 border border-slate-700 text-white text-xs font-bold" placeholder="League / Tournament (e.g. UNIVERSITY SUPER LEAGUE)">
+                            <input type="text" id="venue-input" oninput="handleTextUpdate('venue', this.value)" class="p-2 rounded-lg bg-slate-800 border border-slate-700 text-white text-xs font-bold" placeholder="Venue / Stadium (e.g. MAIN STADIUM)">
+                            <input type="text" id="matchTitle-input" oninput="handleTextUpdate('matchTitle', this.value)" class="p-2 rounded-lg bg-slate-800 border border-slate-700 text-white text-xs" placeholder="Match Title (e.g. Championship Final)">
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <button onclick="handleTextUpdate('centerLogo', TeamPresets.TOURNAMENT_LOGO)" class="px-2.5 py-1 rounded bg-blue-600/20 hover:bg-blue-600/30 text-[11px] font-bold text-blue-400 border border-blue-500/30">Use NWU 2026 Logo</button>
+                            <label class="cursor-pointer px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] font-semibold text-slate-200">
+                                Upload Center Logo
+                                <input type="file" accept="image/*" class="hidden" onchange="handleLogoUpload('center', event)">
+                            </label>
+                            <button onclick="handleTextUpdate('centerLogo', '')" class="px-2.5 py-1 rounded bg-slate-800 text-[11px] text-rose-400 border border-slate-700">Use Text + Football</button>
                         </div>
                     </div>
                 </div>
 
                 <!-- 2. Match Clock -->
                 <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 shadow-xl">
-                    <div class="flex items-center justify-between pb-3 mb-4 border-b border-slate-800">
+                    <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-4 border-b border-slate-800">
                         <span class="text-xs font-bold text-slate-400 tracking-wider uppercase">Match Clock System</span>
-                        <span class="text-xs text-slate-400 font-mono">Timestamp Drift-Free Engine</span>
+                        <div class="flex items-center space-x-2 bg-slate-800/70 px-2.5 py-1 rounded-lg border border-slate-700 text-xs">
+                            <span class="text-slate-300 font-semibold">Timer Text Size:</span>
+                            <input type="range" id="range-timer-size" min="16" max="56" step="1" value="30" oninput="handleTimerSizeChange(this.value)" class="w-24 h-1.5 bg-slate-700 rounded-lg cursor-pointer">
+                            <span id="label-timer-size" class="font-mono font-bold text-amber-400 w-9 text-right">30px</span>
+                        </div>
                     </div>
                     <div class="flex flex-col md:flex-row items-center justify-between gap-4">
                         <div class="flex items-baseline space-x-2">
@@ -226,10 +278,59 @@
                         <button onclick="clearActiveGraphic()" class="text-xs text-rose-400 hover:underline">Dismiss Active Banner</button>
                     </div>
                     <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-4">
-                        <button onclick="openCardModal('yellow')" class="tactile-btn p-3 bg-amber-500/20 text-amber-400 border border-amber-500/40 rounded-xl font-bold text-sm">🟨 Yellow Card</button>
-                        <button onclick="openCardModal('red')" class="tactile-btn p-3 bg-red-500/20 text-red-400 border border-red-500/40 rounded-xl font-bold text-sm">🟥 Red Card</button>
-                        <button onclick="openSubstitutionModal()" class="tactile-btn p-3 bg-cyan-500/20 text-cyan-400 border border-cyan-500/40 rounded-xl font-bold text-sm">🔄 Substitution</button>
-                        <button onclick="triggerQuickGraphic('var')" class="tactile-btn p-3 bg-purple-500/20 text-purple-400 border border-purple-500/40 rounded-xl font-bold text-sm">📺 VAR Check</button>
+                        <button id="btn-gfx-yellow_card" onclick="openCardModal('yellow')" class="tactile-btn p-3 bg-amber-500/20 text-amber-400 border border-amber-500/40 rounded-xl font-bold text-sm">🟨 Yellow Card</button>
+                        <button id="btn-gfx-red_card" onclick="openCardModal('red')" class="tactile-btn p-3 bg-red-500/20 text-red-400 border border-red-500/40 rounded-xl font-bold text-sm">🟥 Red Card</button>
+                        <button id="btn-gfx-sub" onclick="openSubstitutionModal()" class="tactile-btn p-3 bg-cyan-500/20 text-cyan-400 border border-cyan-500/40 rounded-xl font-bold text-sm">🔄 Substitution</button>
+                        <button id="btn-gfx-var" onclick="triggerQuickGraphic('var')" class="tactile-btn p-3 bg-purple-500/20 text-purple-400 border border-purple-500/40 rounded-xl font-bold text-sm">📺 VAR Check</button>
+                    </div>
+                    <!-- Event Banner X, Y & Scale Positioning Control Center -->
+                    <div class="bg-slate-950/70 border border-slate-800/80 rounded-xl p-3.5 space-y-2.5 mb-4">
+                        <div class="flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-slate-300">
+                            <span class="uppercase tracking-wider text-[11px] text-slate-400">Event Banner Positioning &amp; Transition</span>
+                            <div class="flex items-center gap-3">
+                                <select id="select-graphic-tx" onchange="handleTextUpdate('graphicTransition', this.value)" class="bg-slate-900 border border-slate-700 rounded px-2 py-1 text-[11px] text-amber-400 font-bold" title="Banner In/Out Transition">
+                                    <option value="slide-down">🎬 Slide Down</option>
+                                    <option value="slide-up">🎬 Slide Up</option>
+                                    <option value="slide-left">🎬 Slide Left</option>
+                                    <option value="slide-right">🎬 Slide Right</option>
+                                    <option value="wipe-skew">🎬 TV Diagonal Wipe</option>
+                                    <option value="fade-zoom">🎬 Fade &amp; Zoom</option>
+                                    <option value="flip-bar">🎬 3D Flip</option>
+                                    <option value="pop-scale">🎬 Pop &amp; Scale</option>
+                                    <option value="clean-cut">🎬 Instant Cut</option>
+                                </select>
+                                <button type="button" onclick="resetGraphicPos()" class="text-xs text-rose-400 hover:text-rose-300 underline font-semibold">Reset Position</button>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                            <div>
+                                <div class="flex justify-between text-[11px] text-slate-300 mb-1">
+                                    <span>↔ X Offset</span>
+                                    <span id="label-graphic-x" class="font-mono font-bold text-amber-400">0px</span>
+                                </div>
+                                <div class="flex items-center space-x-2">
+                                    <input type="range" id="range-graphic-x" min="-500" max="500" step="5" value="0" oninput="updateGraphicPos('graphicX', this.value)" class="w-full h-1.5 bg-slate-800 rounded-lg cursor-pointer">
+                                    <input type="number" id="num-graphic-x" min="-500" max="500" value="0" oninput="updateGraphicPos('graphicX', this.value)" class="w-14 bg-slate-800 border border-slate-700 text-center text-xs font-mono rounded p-1 text-white">
+                                </div>
+                            </div>
+                            <div>
+                                <div class="flex justify-between text-[11px] text-slate-300 mb-1">
+                                    <span>↕ Y Offset</span>
+                                    <span id="label-graphic-y" class="font-mono font-bold text-cyan-400">0px</span>
+                                </div>
+                                <div class="flex items-center space-x-2">
+                                    <input type="range" id="range-graphic-y" min="-500" max="500" step="5" value="0" oninput="updateGraphicPos('graphicY', this.value)" class="w-full h-1.5 bg-slate-800 rounded-lg cursor-pointer">
+                                    <input type="number" id="num-graphic-y" min="-500" max="500" value="0" oninput="updateGraphicPos('graphicY', this.value)" class="w-14 bg-slate-800 border border-slate-700 text-center text-xs font-mono rounded p-1 text-white">
+                                </div>
+                            </div>
+                            <div>
+                                <div class="flex justify-between text-[11px] text-slate-300 mb-1">
+                                    <span>🔍 Banner Scale</span>
+                                    <span id="label-graphic-scale" class="font-mono font-bold text-emerald-400">100%</span>
+                                </div>
+                                <input type="range" id="range-graphic-scale" min="0.5" max="1.5" step="0.05" value="1" oninput="updateGraphicPos('graphicScale', this.value)" class="w-full h-1.5 bg-slate-800 rounded-lg cursor-pointer">
+                            </div>
+                        </div>
                     </div>
                     <div class="bg-slate-950/60 rounded-xl p-3 border border-slate-800 max-h-44 overflow-y-auto">
                         <div id="events-timeline-list" class="space-y-2"></div>
@@ -287,32 +388,259 @@
                         </div>
                     </div>
                 </div>
+
+                <!-- 4b. Additional Match & Live News Bulletin (Marquee) -->
+                <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 shadow-xl space-y-2.5">
+                    <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-800">
+                        <div class="text-xs font-bold text-slate-400 uppercase">Additional Match &amp; Live News Bulletin (Marquee)</div>
+                        <div class="flex flex-wrap items-center gap-2 text-xs">
+                            <div class="flex items-center space-x-2 bg-slate-800/70 px-2.5 py-1 rounded-lg border border-slate-700">
+                                <span class="text-slate-300 font-semibold">Size:</span>
+                                <input type="range" id="range-additional-text-size" min="10" max="32" step="1" value="13" oninput="handleAdditionalTextSizeChange(this.value)" class="w-20 h-1.5 bg-slate-700 rounded-lg cursor-pointer">
+                                <span id="label-additional-text-size" class="font-mono font-bold text-amber-400 w-9 text-right">13px</span>
+                            </div>
+                            <div class="flex items-center space-x-2 bg-slate-800/70 px-2.5 py-1 rounded-lg border border-slate-700">
+                                <span class="text-slate-300 font-semibold">Speed:</span>
+                                <input type="range" id="range-ticker-speed" min="5" max="40" step="1" value="16" oninput="handleTickerStyleChange('tickerSpeedSec', this.value)" class="w-20 h-1.5 bg-slate-700 rounded-lg cursor-pointer">
+                                <span id="label-ticker-speed" class="font-mono font-bold text-cyan-400 w-8 text-right">16s</span>
+                            </div>
+                            <label class="flex items-center space-x-1 bg-slate-800/70 px-2 py-1 rounded-lg border border-slate-700 cursor-pointer" title="Bulletin Background Color">
+                                <span class="text-slate-300 font-semibold">Bg:</span>
+                                <input type="color" id="color-ticker-bg" value="#0b0e14" oninput="handleTickerStyleChange('tickerBgColor', this.value)" class="w-6 h-5 rounded bg-transparent border-0 cursor-pointer">
+                            </label>
+                            <label class="flex items-center space-x-1 bg-slate-800/70 px-2 py-1 rounded-lg border border-slate-700 cursor-pointer" title="Bulletin Text Color">
+                                <span class="text-slate-300 font-semibold">Text:</span>
+                                <input type="color" id="color-ticker-text" value="#ffffff" oninput="handleTickerStyleChange('tickerTextColor', this.value)" class="w-6 h-5 rounded bg-transparent border-0 cursor-pointer">
+                            </label>
+                        </div>
+                    </div>
+                    <div class="flex flex-col sm:flex-row gap-2">
+                        <textarea id="ticker-bulletin-input" rows="2" class="flex-1 p-2 rounded-lg bg-slate-950 border border-slate-700 text-white text-xs" placeholder="Type live news bulletin text (multiple lines supported)..."></textarea>
+                        <button type="button" onclick="saveLiveBulletin()" class="tactile-btn px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs uppercase whitespace-nowrap">Save &amp; Go Live</button>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <input type="text" id="homeDesc-input" oninput="handleTextUpdate('homeDesc', this.value)" class="w-full p-2 rounded bg-slate-800 border border-slate-700 text-white text-xs" placeholder="Home Desc">
+                        <input type="text" id="awayDesc-input" oninput="handleTextUpdate('awayDesc', this.value)" class="w-full p-2 rounded bg-slate-800 border border-slate-700 text-white text-xs" placeholder="Away Desc">
+                    </div>
+                </div>
+
+                <!-- 5. Thank You Sponsors Manager -->
+                <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 shadow-xl space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-800">
+                        <span class="text-xs font-bold text-slate-400 tracking-wider uppercase">Thank You Sponsors</span>
+                        <button type="button" onclick="ControlScenes.toggleOnAir('sponsors')" class="px-3 py-1 rounded text-xs font-bold bg-amber-500/20 hover:bg-amber-500/30 text-amber-400 border border-amber-500/30">Toggle Sponsors Overlay</button>
+                    </div>
+                    <input type="text" id="sponsorTitle-input" oninput="handleTextUpdate('sponsorTitle', this.value)" class="w-full p-2 rounded-lg bg-slate-800 border border-slate-700 text-white text-xs font-bold" placeholder="Main Thank You Header (e.g. THANK YOU TO OUR SPONSORS)">
+                    <div class="flex flex-wrap items-center gap-2 text-xs">
+                        <label class="cursor-pointer px-3 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-bold whitespace-nowrap">
+                            📁 Upload Multiple Logos
+                            <input type="file" accept="image/*" multiple class="hidden" onchange="handleMultiSponsorUpload(event)">
+                        </label>
+                        <input type="text" id="sponsor-name-input" placeholder="Sponsor Name" class="flex-1 min-w-[120px] p-2 rounded-lg bg-slate-800 border border-slate-700 text-white font-bold">
+                        <input type="text" id="sponsor-role-input" placeholder="Thank You Message (e.g. Thank you for supporting us!)" class="flex-1 min-w-[160px] p-2 rounded-lg bg-slate-800 border border-slate-700 text-white">
+                        <input type="hidden" id="sponsor-logo-input" value="">
+                        <button type="button" onclick="addSponsorItem()" class="tactile-btn px-3 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold whitespace-nowrap">+ Add</button>
+                    </div>
+                    <div id="sponsors-manager-list" class="grid grid-cols-1 gap-2 max-h-56 overflow-y-auto"></div>
+                </div>
+
+                <!-- 6. Logo Showcase (Multi-Logo Apparition) -->
+                <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 shadow-xl space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-800">
+                        <span class="text-xs font-bold text-slate-400 tracking-wider uppercase">Logo Showcase (Rotating Apparition)</span>
+                        <button type="button" onclick="ControlScenes.toggleOnAir('logos')" class="px-3 py-1 rounded text-xs font-bold bg-indigo-500/20 hover:bg-indigo-500/30 text-indigo-300 border border-indigo-500/30">Toggle Logos Overlay</button>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+                        <div class="flex items-center space-x-2 bg-slate-800/70 px-2.5 py-1.5 rounded-lg border border-slate-700">
+                            <span class="text-slate-300 font-semibold whitespace-nowrap">Transition:</span>
+                            <select id="select-showcase-tx" onchange="handleShowcaseTransitionChange(this.value)" class="flex-1 bg-slate-900 border border-slate-700 rounded p-1 text-white font-bold">
+                                <option value="fade-zoom">Fade &amp; Zoom</option>
+                                <option value="slide-left">Slide Left</option>
+                                <option value="slide-right">Slide Right</option>
+                                <option value="slide-up">Slide Up</option>
+                                <option value="slide-down">Slide Down</option>
+                                <option value="flip-bar">3D Flip</option>
+                                <option value="pop-scale">Pop &amp; Scale</option>
+                                <option value="wipe-skew">TV Wipe</option>
+                                <option value="clean-cut">Instant Cut</option>
+                            </select>
+                        </div>
+                        <div class="flex items-center space-x-2 bg-slate-800/70 px-2.5 py-1.5 rounded-lg border border-slate-700">
+                            <span class="text-slate-300 font-semibold whitespace-nowrap">Duration:</span>
+                            <input type="range" id="range-showcase-interval" min="1" max="15" step="0.5" value="4" oninput="handleShowcaseIntervalChange(this.value)" class="w-full h-1.5 bg-slate-700 rounded-lg cursor-pointer">
+                            <span id="label-showcase-interval" class="font-mono font-bold text-cyan-400 w-9 text-right">4s</span>
+                        </div>
+                        <div class="flex items-center space-x-2 bg-slate-800/70 px-2.5 py-1.5 rounded-lg border border-slate-700">
+                            <span class="text-slate-300 font-semibold whitespace-nowrap">Size:</span>
+                            <input type="range" id="range-showcase-size" min="36" max="160" step="4" value="72" oninput="handleShowcaseSizeChange(this.value)" class="w-full h-1.5 bg-slate-700 rounded-lg cursor-pointer">
+                            <span id="label-showcase-size" class="font-mono font-bold text-amber-400 w-10 text-right">72px</span>
+                        </div>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2 text-xs">
+                        <label class="cursor-pointer px-3 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-bold whitespace-nowrap">
+                            📁 Upload 1 or Multiple Logos
+                            <input type="file" accept="image/*" multiple class="hidden" onchange="handleShowcaseLogosUpload(event)">
+                        </label>
+                        <input type="text" id="showcase-url-input" placeholder="Or paste Logo URL / path (e.g. Logo/CSE.png)" class="flex-1 min-w-[180px] p-2 rounded-lg bg-slate-800 border border-slate-700 text-slate-200 font-mono">
+                        <button type="button" onclick="addShowcaseLogoUrl()" class="tactile-btn px-3 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold whitespace-nowrap">+ Add URL</button>
+                    </div>
+                    <div id="showcase-logos-manager-list" class="grid grid-cols-1 md:grid-cols-2 gap-3 max-h-96 overflow-y-auto"></div>
+                </div>
+
+                <!-- 7. Live Time & Date Widget Controls -->
+                <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 shadow-xl space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-800">
+                        <div>
+                            <span class="text-xs font-bold text-slate-400 tracking-wider uppercase block">Live Time &amp; Date (With Seconds)</span>
+                            <span class="text-[11px] text-slate-500">Full X/Y, Scale, Theme &amp; Animation controls are in Overlay Deck.</span>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2 text-xs">
+                            <label class="flex items-center space-x-1.5 cursor-pointer bg-slate-800/70 px-2.5 py-1.5 rounded-lg border border-slate-700 text-slate-200 font-semibold">
+                                <input type="checkbox" id="toggle-clockShowDate" onchange="handleBoolUpdate('clockShowDate', this.checked)" checked>
+                                <span>Show Date</span>
+                            </label>
+                            <label class="flex items-center space-x-1.5 cursor-pointer bg-slate-800/70 px-2.5 py-1.5 rounded-lg border border-slate-700 text-slate-200 font-semibold">
+                                <input type="checkbox" id="toggle-clockHour24" onchange="handleBoolUpdate('clockHour24', this.checked)">
+                                <span>24-Hour</span>
+                            </label>
+                            <button type="button" onclick="ControlScenes.toggleOnAir('clock')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-300 border border-cyan-500/30">Toggle Time &amp; Date</button>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                        <div class="bg-slate-950/60 border border-slate-800 rounded-lg p-2.5 space-y-2">
+                            <div class="flex justify-between font-bold text-slate-300">
+                                <span>Time Size</span>
+                                <span id="label-clock-time-size" class="font-mono text-amber-400">30px</span>
+                            </div>
+                            <input type="range" id="range-clock-time-size" min="16" max="72" step="1" value="30" oninput="handleClockStyleChange('clockTimeSize', this.value)" class="w-full h-1.5 bg-slate-800 rounded-lg cursor-pointer">
+                            <select id="select-clock-time-font" onchange="handleClockStyleChange('clockTimeFont', this.value)" class="w-full bg-slate-900 border border-slate-700 rounded p-1.5 text-white font-semibold">
+                                <option value="ui-monospace, SFMono-Regular, Menlo, monospace">Time Font: Monospace (Digital)</option>
+                                <option value="'Inter', sans-serif">Time Font: Inter (Modern Sans)</option>
+                                <option value="Impact, 'Arial Black', sans-serif">Time Font: Broadcast Bold</option>
+                                <option value="Georgia, serif">Time Font: Classic Serif</option>
+                                <option value="'Courier New', monospace">Time Font: LED Matrix</option>
+                            </select>
+                        </div>
+                        <div class="bg-slate-950/60 border border-slate-800 rounded-lg p-2.5 space-y-2">
+                            <div class="flex justify-between font-bold text-slate-300">
+                                <span>Date Size</span>
+                                <span id="label-clock-date-size" class="font-mono text-cyan-400">12px</span>
+                            </div>
+                            <input type="range" id="range-clock-date-size" min="10" max="36" step="1" value="12" oninput="handleClockStyleChange('clockDateSize', this.value)" class="w-full h-1.5 bg-slate-800 rounded-lg cursor-pointer">
+                            <select id="select-clock-date-font" onchange="handleClockStyleChange('clockDateFont', this.value)" class="w-full bg-slate-900 border border-slate-700 rounded p-1.5 text-white font-semibold">
+                                <option value="'Inter', sans-serif">Date Font: Inter (Modern Sans)</option>
+                                <option value="ui-monospace, SFMono-Regular, Menlo, monospace">Date Font: Monospace (Digital)</option>
+                                <option value="Impact, 'Arial Black', sans-serif">Date Font: Broadcast Bold</option>
+                                <option value="Georgia, serif">Date Font: Classic Serif</option>
+                                <option value="'Courier New', monospace">Date Font: LED Matrix</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
             </section>
 
-            <!-- TAB 2: OBS MULTI-SCENE DECK & DEDICATED URLS -->
+            <!-- TAB 2: OVERLAY DECK & POSITIONING CENTER (SINGLE OBS URL) -->
             <section id="panel-scenes" class="space-y-6 hidden">
-                <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 shadow-xl">
-                    <h2 class="text-sm font-black text-white uppercase tracking-wider mb-1">Multi-Scene OBS Control Deck</h2>
-                    <p class="text-xs text-slate-400 mb-4">Each scene has its own dedicated OBS Browser Source URL, independent theme, TV transition, and live ON AIR / OFF AIR switch.</p>
+                <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 shadow-xl space-y-5">
+                    <div>
+                        <h2 class="text-base font-black text-white uppercase tracking-wider mb-1">Overlay Deck & Positioning Center</h2>
+                        <p class="text-xs text-slate-400">All broadcast sections below render through a <strong>Single OBS URL</strong>. Toggle any overlay ON/OFF with opening & closing animations, select animation styles, and fine-tune X/Y coordinates.</p>
+                    </div>
 
-                    <!-- Create New Custom Scene -->
-                    <div class="bg-slate-950/60 border border-slate-800 rounded-xl p-4 mb-5">
-                        <div class="text-xs font-bold text-blue-400 uppercase mb-2">+ Add Custom OBS Scene</div>
-                        <div class="grid grid-cols-1 sm:grid-cols-4 gap-2">
-                            <input type="text" id="new-scene-name" placeholder="Scene name (e.g. Halftime)" class="bg-slate-800 border border-slate-700 rounded-lg p-2 text-xs text-white">
-                            <select id="new-scene-template" class="bg-slate-800 border border-slate-700 rounded-lg p-2 text-xs text-white"></select>
-                            <select id="new-scene-theme" class="bg-slate-800 border border-slate-700 rounded-lg p-2 text-xs text-white"></select>
-                            <button onclick="ControlScenes.addCustomScene()" class="tactile-btn px-3 py-2 bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs rounded-lg">Create Scene</button>
+                    <!-- Single OBS URL Hero Box -->
+                    <div class="bg-gradient-to-r from-indigo-950/80 to-slate-950 border border-indigo-500/40 rounded-xl p-4 flex flex-col sm:flex-row items-center justify-between gap-3 shadow-lg">
+                        <div class="space-y-1 w-full sm:w-auto">
+                            <span class="text-xs font-black uppercase text-indigo-400 tracking-wider flex items-center gap-1.5">
+                                <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+                                Single Unified OBS Browser Source URL (1920×1080)
+                            </span>
+                            <input type="text" id="single-obs-url-input" readonly value="" class="w-full sm:w-96 bg-slate-900 border border-slate-700 rounded px-2.5 py-1.5 text-xs font-mono text-emerald-400 select-all" />
+                        </div>
+                        <div class="flex items-center space-x-2 w-full sm:w-auto justify-end">
+                            <button onclick="ControlScenes.copySingleObsUrl()" class="tactile-btn px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs rounded-xl shadow-md shadow-indigo-600/30">
+                                📋 Copy Single URL
+                            </button>
+                            <button onclick="ControlScenes.openSingleObsWindow()" class="px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-semibold text-xs rounded-xl">
+                                Open Overlay ↗
+                            </button>
                         </div>
                     </div>
 
-                    <!-- Scene Cards -->
+                    <!-- Create New Custom Section -->
+                    <div class="bg-slate-950/60 border border-slate-800 rounded-xl p-4">
+                        <div class="text-xs font-bold text-blue-400 uppercase mb-2">+ Add Custom Overlay Section</div>
+                        <div class="grid grid-cols-1 sm:grid-cols-4 gap-2">
+                            <input type="text" id="new-scene-name" placeholder="Section name (e.g. Halftime Extra)" class="bg-slate-800 border border-slate-700 rounded-lg p-2 text-xs text-white">
+                            <select id="new-scene-template" class="bg-slate-800 border border-slate-700 rounded-lg p-2 text-xs text-white"></select>
+                            <select id="new-scene-transition" class="bg-slate-800 border border-slate-700 rounded-lg p-2 text-xs text-white"></select>
+                            <select id="new-scene-theme" class="bg-slate-800 border border-slate-700 rounded-lg p-2 text-xs text-white"></select>
+                        </div>
+                        <div class="mt-2 flex justify-end">
+                            <button onclick="ControlScenes.addCustomScene()" class="tactile-btn px-4 py-2 bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs rounded-lg">Create Section</button>
+                        </div>
+                    </div>
+
+                    <!-- Overlay Section Cards (With X, Y Positioning Center & Choosable Animations) -->
                     <div id="scene-deck-grid" class="space-y-4"></div>
                 </div>
             </section>
 
             <!-- TAB 3: PLAYER LISTS & LINEUPS -->
             <section id="panel-players" class="space-y-6 hidden">
+                <!-- Team Directory: Add / Edit Any Team & Player List -->
+                <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 shadow-xl space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
+                        <div>
+                            <h3 class="font-black text-white text-sm uppercase tracking-wider">Team Directory &amp; Custom Team Manager</h3>
+                            <span class="text-[11px] text-slate-400">Create new teams or edit existing teams (Name, Full Name, Short Name, Logo &amp; Players). First 11 players = Starter XI.</span>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-1.5">
+                            <button type="button" onclick="ControlPlayers.newTeamForm()" class="px-2.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold">+ New Team</button>
+                            <button type="button" onclick="ControlPlayers.saveActiveSideAsTeam('home')" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-emerald-400 border border-slate-700 text-xs font-bold">Save Home Squad</button>
+                            <button type="button" onclick="ControlPlayers.saveActiveSideAsTeam('away')" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-blue-400 border border-slate-700 text-xs font-bold">Save Away Squad</button>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-2">
+                        <select id="team-dir-select" onchange="ControlPlayers.loadTeamToEditor(this.value)" class="flex-1 min-w-[200px] bg-slate-950 border border-slate-700 rounded-lg p-2 text-xs font-bold text-amber-400"></select>
+                        <button type="button" onclick="ControlPlayers.applySelectedDirTeam('home')" class="px-3 py-2 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-400 border border-emerald-500/30 text-xs font-bold">Load → Home</button>
+                        <button type="button" onclick="ControlPlayers.applySelectedDirTeam('away')" class="px-3 py-2 rounded-lg bg-blue-600/20 hover:bg-blue-600/30 text-blue-400 border border-blue-500/30 text-xs font-bold">Load → Away</button>
+                        <button type="button" id="btn-team-dir-delete" onclick="ControlPlayers.deleteSelectedTeam()" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-rose-900/40 text-rose-400 border border-slate-700 text-xs font-bold hidden">Delete</button>
+                    </div>
+
+                    <input type="hidden" id="team-dir-id" value="">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2.5 text-xs">
+                        <input type="text" id="team-dir-name" placeholder="Team Name (e.g. CSE)" class="p-2 rounded-lg bg-slate-800 border border-slate-700 text-white font-bold">
+                        <input type="text" id="team-dir-fullname" placeholder="Full Name (e.g. Computer Science)" class="p-2 rounded-lg bg-slate-800 border border-slate-700 text-white">
+                        <input type="text" id="team-dir-code" maxlength="8" placeholder="Short Name (e.g. CSE)" class="p-2 rounded-lg bg-slate-800 border border-slate-700 text-amber-400 font-black uppercase">
+                        <div class="flex items-center gap-2">
+                            <input type="color" id="team-dir-color" value="#2563eb" class="w-9 h-8 rounded bg-slate-800 border border-slate-700 cursor-pointer" title="Team Color">
+                            <input type="text" id="team-dir-manager" placeholder="Coach / Manager" class="flex-1 min-w-0 p-2 rounded-lg bg-slate-800 border border-slate-700 text-white">
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-2 text-xs">
+                        <input type="text" id="team-dir-logo" placeholder="Logo path or image URL (e.g. Logo/CSE.png)" class="flex-1 min-w-[200px] p-2 rounded-lg bg-slate-800 border border-slate-700 text-slate-200 font-mono">
+                        <label class="cursor-pointer px-3 py-2 rounded-lg bg-slate-700 hover:bg-slate-600 text-white font-bold">
+                            Upload Logo
+                            <input type="file" accept="image/*" class="hidden" onchange="ControlPlayers.handleTeamLogoUpload(event)">
+                        </label>
+                    </div>
+
+                    <div>
+                        <div class="flex justify-between text-[11px] text-slate-400 mb-1">
+                            <span>Player List (One per line: <code class="text-amber-400">Jersey#, Short Name, Pos (GK/DF/MF/FW), C</code>)</span>
+                            <span>First 11 = Starter XI, 12+ = Bench</span>
+                        </div>
+                        <textarea id="team-dir-players" rows="5" placeholder="1, SHAKIB, MF, C&#10;32, NAIM, GK&#10;5, ASHISH, DF" class="w-full p-2.5 rounded-lg bg-slate-950 border border-slate-700 text-xs font-mono text-slate-200"></textarea>
+                    </div>
+
+                    <div class="flex justify-end gap-2">
+                        <button type="button" onclick="ControlPlayers.saveTeamFromEditor()" class="tactile-btn px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs uppercase">💾 Save Team to Directory</button>
+                    </div>
+                </div>
+
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <!-- Home Squad -->
                     <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 shadow-xl space-y-4">
@@ -420,67 +748,45 @@
                         </label>
                     </div>
 
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2 border-t border-slate-800">
-                        <div class="space-y-2">
-                            <div class="text-xs font-bold text-slate-400 uppercase">Center Badge Content</div>
-                            <div class="grid grid-cols-2 gap-2">
-                                <input type="text" id="centerBrandLeft-input" oninput="handleTextUpdate('centerBrandLeft', this.value)" class="p-2 rounded bg-slate-800 border border-slate-700 text-white text-xs font-bold" placeholder="Sponsor (e.g. TECNO)">
-                                <input type="text" id="centerBrandRight-input" oninput="handleTextUpdate('centerBrandRight', this.value)" class="p-2 rounded bg-slate-800 border border-slate-700 text-white text-xs font-bold" placeholder="League (e.g. SAFF)">
-                            </div>
-                            <input type="text" id="centerTitle-input" oninput="handleTextUpdate('centerTitle', this.value)" class="w-full p-2 rounded bg-slate-800 border border-slate-700 text-white text-xs font-bold" placeholder="Main Title">
-                            <input type="text" id="centerSubtitle-input" oninput="handleTextUpdate('centerSubtitle', this.value)" class="w-full p-2 rounded bg-slate-800 border border-slate-700 text-white text-xs" placeholder="Subtitle / Year">
-                            <div class="flex items-center space-x-2">
-                                <button onclick="handleTextUpdate('centerLogo', TeamPresets.TOURNAMENT_LOGO)" class="px-2.5 py-1.5 rounded bg-blue-600/20 hover:bg-blue-600/30 text-xs font-bold text-blue-400 border border-blue-500/30 whitespace-nowrap">NWU 2026 Logo</button>
-                                <label class="flex-1 text-center cursor-pointer px-2 py-1.5 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200">
-                                    Upload Center Logo
-                                    <input type="file" accept="image/*" class="hidden" onchange="handleLogoUpload('center', event)">
-                                </label>
-                                <button onclick="handleTextUpdate('centerLogo', '')" class="px-2.5 py-1.5 rounded bg-slate-800 text-xs text-rose-400 border border-slate-700">Clear</button>
-                            </div>
-                        </div>
-                        <div class="space-y-2">
-                            <div class="text-xs font-bold text-slate-400 uppercase">Additional Match & Ticker Text</div>
-                            <input type="text" id="tournamentName-input" oninput="handleTextUpdate('tournamentName', this.value)" class="w-full p-2 rounded bg-slate-800 border border-slate-700 text-white text-xs" placeholder="Tournament Name">
-                            <input type="text" id="eventMessage-input" oninput="handleTextUpdate('eventMessage', this.value)" class="w-full p-2 rounded bg-slate-800 border border-slate-700 text-white text-xs" placeholder="Event Message / Ticker">
-                            <input type="text" id="bottomText-input" oninput="handleTextUpdate('bottomText', this.value)" class="w-full p-2 rounded bg-slate-800 border border-slate-700 text-white text-xs" placeholder="Bottom Text">
-                            <div class="grid grid-cols-2 gap-2">
-                                <input type="text" id="homeDesc-input" oninput="handleTextUpdate('homeDesc', this.value)" class="w-full p-2 rounded bg-slate-800 border border-slate-700 text-white text-xs" placeholder="Home Desc">
-                                <input type="text" id="awayDesc-input" oninput="handleTextUpdate('awayDesc', this.value)" class="w-full p-2 rounded bg-slate-800 border border-slate-700 text-white text-xs" placeholder="Away Desc">
-                            </div>
-                        </div>
-                    </div>
                 </div>
+
             </section>
 
         </div>
 
         <!-- RIGHT 4 COLS: CLEAN STICKY LIVE BROADCAST MONITOR -->
-        <aside class="lg:col-span-4 space-y-5 lg:sticky lg:top-4 self-start">
+        <aside class="lg:col-span-4 space-y-5 lg:sticky lg:top-20 self-start">
 
             <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 shadow-xl space-y-4">
                 <div class="flex items-center justify-between pb-3 border-b border-slate-800">
-                    <span class="text-xs font-bold text-slate-400 tracking-wider uppercase">Live Broadcast Monitor</span>
-                    <button onclick="openActiveSceneWindow()" class="text-xs text-blue-400 hover:underline font-bold">Open Window ↗</button>
+                    <span class="text-xs font-bold text-slate-400 tracking-wider uppercase">Live Single-OBS Monitor</span>
+                    <button onclick="ControlScenes.openSingleObsWindow()" class="text-xs text-blue-400 hover:underline font-bold">Open Single OBS ↗</button>
                 </div>
 
                 <!-- Quick ON AIR Switches -->
-                <div id="quick-scene-switches" class="flex flex-wrap gap-1.5"></div>
+                <div class="space-y-1">
+                    <div class="flex items-center justify-between text-[10px] text-slate-400 uppercase font-black">
+                        <span>Quick Layer View Toggles</span>
+                        <span class="text-[9px] text-slate-500">Click to Open / Close</span>
+                    </div>
+                    <div id="quick-scene-switches" class="flex flex-wrap gap-1.5"></div>
+                </div>
 
-                <!-- Preview Canvas -->
-                <div class="preview-box w-full h-52 rounded-lg border border-slate-700 relative overflow-hidden flex items-center justify-center p-2">
+                <!-- Preview Canvas (1920x1080 Real-Time Scaled Output) -->
+                <div class="preview-box w-full h-52 rounded-lg border border-slate-700 relative overflow-hidden flex items-center justify-center p-0 bg-slate-950">
                     <div id="live-mini-preview" class="w-full h-full flex items-center justify-center"></div>
                 </div>
 
                 <div class="flex items-center justify-between text-xs text-slate-400">
-                    <span>Scene: <strong id="preview-layout-name" class="text-slate-200">Main Score Bug</strong></span>
-                    <button onclick="replayPreviewTransition()" class="text-xs font-bold text-indigo-400 hover:text-indigo-300">▶ Test Transition</button>
+                    <span>Stage: <strong class="text-emerald-400">Composite Single URL (1920×1080)</strong></span>
+                    <button onclick="replayPreviewTransition()" class="text-xs font-bold text-indigo-400 hover:text-indigo-300">▶ Replay Animation</button>
                 </div>
 
                 <!-- Scale & Opacity Quick Sliders -->
                 <div class="grid grid-cols-2 gap-3 pt-2 border-t border-slate-800">
                     <div>
                         <div class="flex justify-between text-[11px] text-slate-300 mb-1">
-                            <span>Scale</span>
+                            <span>Global Scale</span>
                             <span id="scale-val-label">100%</span>
                         </div>
                         <input type="range" id="overlay-scale-input" min="0.6" max="1.5" step="0.05" value="1.0" oninput="handleScaleChange(this.value)" class="w-full h-1.5 bg-slate-700 rounded-lg cursor-pointer">
@@ -495,8 +801,8 @@
                 </div>
 
                 <div class="flex gap-2">
-                    <button onclick="copyActiveSceneUrl()" class="tactile-btn flex-1 py-2.5 px-3 bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs rounded-xl">
-                        Copy Active Scene OBS URL
+                    <button onclick="ControlScenes.copySingleObsUrl()" class="tactile-btn flex-1 py-2.5 px-3 bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs rounded-xl shadow-lg shadow-indigo-600/30 flex items-center justify-center space-x-1.5">
+                        <span>📋 Copy Single OBS URL</span>
                     </button>
                     <select id="chroma-select" onchange="handleChromaChange(this.value)" class="bg-slate-800 border border-slate-700 rounded-xl px-2 text-xs text-white">
                         <option value="transparent">Transparent</option>

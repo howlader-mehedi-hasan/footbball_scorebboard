@@ -47,33 +47,135 @@
             this._applyThemeVars(state);
             this._applyChromaKey(state.chromaKey);
 
-            // 2. Ensure Stage + Graphic Slot exist (mount once per structural signature)
+            const isComposite = state.isComposite !== false && state.scenes && typeof state.scenes === 'object';
+
+            if (isComposite) {
+                this._renderCompositeStage(state, timerFormat);
+            } else {
+                this._renderSingleSceneStage(state, timerFormat);
+            }
+
+            // 4. Patch Dynamic Content Without Tearing Down DOM
+            this._patchContent(state.overlayMode || 'score_bug', state, timerFormat, isComposite);
+
+            // 5. Render / Update Active Event Popups (Goal, Card, Sub, Player Spotlight)
+            this._renderActiveGraphic(state.activeGraphic, state);
+        }
+
+        _renderCompositeStage(state, timerFormat) {
+            const scenes = state.scenes || {};
+            const isPreview = this.options.isPreview || this.container.id === 'live-mini-preview';
+            const sceneKeys = Object.keys(scenes);
+            const showLogos = state.showLogos !== false;
+            const showCenter = state.showCenterBadge !== false;
+            const showTimer = state.showTimer !== false;
+            const isStraight = Number(state.slantAngle) === 0;
+            const signature = `composite|${sceneKeys.join(',')}|${showLogos}|${showCenter}|${showTimer}|${isStraight}|${isPreview}`;
+
+            if (this._mountedSignature !== signature) {
+                let layersHTML = '';
+                sceneKeys.forEach(id => {
+                    const sc = scenes[id];
+                    const templateHTML = this._buildTemplateForScene(sc.template, state);
+                    layersHTML += `
+                        <div id="layer-${this._escape(sc.id)}" data-scene-id="${this._escape(sc.id)}" class="broadcast-layer layer-${this._escape(sc.template)} pos-${this._escape(sc.position || 'top_center')} tx-${this._escape(sc.transition || 'wipe-skew')} ${sc.visible !== false ? 'is-on-air' : 'is-off-air'}" style="--pos-x: ${sc.x || 0}px; --pos-y: ${sc.y || 0}px; --layer-scale: ${sc.scale || 1};">
+                            ${templateHTML}
+                        </div>
+                    `;
+                });
+
+                const stageHTML = `
+                    <div class="broadcast-stage" data-role="broadcast-stage">
+                        ${layersHTML}
+                        <div class="graphic-slot" data-role="graphic-slot"></div>
+                    </div>
+                `;
+
+                if (isPreview) {
+                    this.container.innerHTML = `<div class="preview-stage-scaler">${stageHTML}</div>`;
+                } else {
+                    this.container.innerHTML = stageHTML;
+                }
+
+                this._mountedSignature = signature;
+                this._lastGraphicId = null;
+                this._lastLogoCache = { home: null, away: null, center: null };
+            }
+
+            // Patch layer visibility, transition, X/Y positioning, and per-layer theme vars
+            const themes = state.themes || {};
+            sceneKeys.forEach(id => {
+                const sc = scenes[id];
+                const layerEl = this.container.querySelector(`#layer-${CSS.escape ? CSS.escape(sc.id) : sc.id}`);
+                if (layerEl) {
+                    const targetClass = `broadcast-layer layer-${sc.template} pos-${sc.position || 'top_center'} tx-${sc.transition || 'wipe-skew'} ${sc.visible !== false ? 'is-on-air' : 'is-off-air'}`;
+                    if (layerEl.className !== targetClass) {
+                        layerEl.className = targetClass;
+                    }
+                    layerEl.style.setProperty('--pos-x', `${sc.x || 0}px`);
+                    layerEl.style.setProperty('--pos-y', `${sc.y || 0}px`);
+                    layerEl.style.setProperty('--layer-scale', `${sc.scale || 1}`);
+                    if (sc.themeId && themes[sc.themeId]) {
+                        this._applyThemeVars({ ...state, ...themes[sc.themeId], ...(sc.overrides || {}) }, layerEl);
+                    }
+                }
+            });
+        }
+
+        _renderSingleSceneStage(state, timerFormat) {
             const mode = state.overlayMode || 'score_bug';
             const showLogos = state.showLogos !== false;
             const showCenter = state.showCenterBadge !== false;
             const showTimer = state.showTimer !== false;
             const isStraight = Number(state.slantAngle) === 0;
-            const signature = `${mode}|${showLogos}|${showCenter}|${showTimer}|${isStraight}`;
+            const signature = `single|${mode}|${showLogos}|${showCenter}|${showTimer}|${isStraight}`;
 
             if (this._mountedSignature !== signature) {
                 this._mountSkeleton(mode, state, timerFormat);
                 this._mountedSignature = signature;
+                this._lastGraphicId = null;
                 this._lastLogoCache = { home: null, away: null, center: null };
             }
 
-            // 3. Patch Scene Visibility & Transition Class (GPU-accelerated ON/OFF Air)
             const stage = this._q('[data-role="scene-stage"]');
             if (stage) {
                 const tx = state.sceneTransition || 'wipe-skew';
                 const isVisible = state.sceneVisible !== false;
-                stage.className = `scene-stage tx-${tx} ${isVisible ? 'is-on-air' : 'is-off-air'}`;
+                stage.className = `scene-stage pos-${state.overlayPosition || 'top_center'} tx-${tx} ${isVisible ? 'is-on-air' : 'is-off-air'}`;
+                stage.setAttribute('style', `--pos-x: ${state.sceneX || 0}px; --pos-y: ${state.sceneY || 0}px; --layer-scale: ${state.overlayScale || 1};`);
             }
+        }
 
-            // 4. Patch Dynamic Content Without Tearing Down DOM
-            this._patchContent(mode, state, timerFormat);
-
-            // 5. Render / Update Active Event Popups (Goal, Card, Sub, Player Spotlight)
-            this._renderActiveGraphic(state.activeGraphic);
+        _buildTemplateForScene(template, state) {
+            switch (template) {
+                case 'score_bug':
+                    return this._buildChampionshipBarHTML(state);
+                case 'compact_bug':
+                    return this._buildCompactBugHTML(state);
+                case 'lower_third':
+                    return this._buildLowerThirdHTML();
+                case 'lineup_split':
+                    return this._buildLineupSplitHTML();
+                case 'squad_home':
+                    return this._buildSquadChartHTML('home');
+                case 'squad_away':
+                    return this._buildSquadChartHTML('away');
+                case 'full_card':
+                    return this._buildFullCardHTML();
+                case 'stats_card':
+                    return this._buildStatsCardHTML();
+                case 'ticker':
+                    return this._buildTickerHTML();
+                case 'sponsors_card':
+                    return this._buildSponsorsCardHTML();
+                case 'logo_showcase':
+                    return this._buildLogoShowcaseHTML();
+                case 'clock_widget':
+                    return this._buildClockWidgetHTML();
+                case 'classic':
+                default:
+                    return this._buildClassicHTML();
+            }
         }
 
         _q(sel) {
@@ -83,56 +185,29 @@
         }
 
         _setText(role, value) {
-            const el = this._q(`[data-bind="${role}"]`);
-            if (el && el.textContent !== String(value)) {
-                el.textContent = String(value);
+            const strVal = String(value);
+            if (this.container && typeof this.container.querySelectorAll === 'function') {
+                this.container.querySelectorAll(`[data-bind="${role}"]`).forEach(el => {
+                    if (el.textContent !== strVal) {
+                        el.textContent = strVal;
+                    }
+                });
             }
         }
 
         _triggerScorePop(role, nextScore, prevScore) {
             if (prevScore === null || prevScore === nextScore) return;
-            const el = this._q(`[data-bind="${role}"]`);
-            if (!el || !el.classList) return;
-            el.classList.remove('score-pop');
-            void el.offsetWidth; // Force reflow to restart animation cleanly
-            el.classList.add('score-pop');
+            if (this.container && typeof this.container.querySelectorAll === 'function') {
+                this.container.querySelectorAll(`[data-bind="${role}"]`).forEach(el => {
+                    el.classList.remove('score-pop');
+                    void el.offsetWidth; // Force reflow to restart animation cleanly
+                    el.classList.add('score-pop');
+                });
+            }
         }
 
         _mountSkeleton(mode, state, timerFormat) {
-            let inner = '';
-            switch (mode) {
-                case 'score_bug':
-                    inner = this._buildChampionshipBarHTML(state);
-                    break;
-                case 'compact_bug':
-                    inner = this._buildCompactBugHTML(state);
-                    break;
-                case 'lower_third':
-                    inner = this._buildLowerThirdHTML();
-                    break;
-                case 'lineup_split':
-                    inner = this._buildLineupSplitHTML();
-                    break;
-                case 'squad_home':
-                    inner = this._buildSquadChartHTML('home');
-                    break;
-                case 'squad_away':
-                    inner = this._buildSquadChartHTML('away');
-                    break;
-                case 'full_card':
-                    inner = this._buildFullCardHTML();
-                    break;
-                case 'stats_card':
-                    inner = this._buildStatsCardHTML();
-                    break;
-                case 'ticker':
-                    inner = this._buildTickerHTML();
-                    break;
-                case 'classic':
-                default:
-                    inner = this._buildClassicHTML();
-                    break;
-            }
+            const inner = this._buildTemplateForScene(mode, state);
 
             this.container.innerHTML = `
                 <div data-role="scene-stage" class="scene-stage tx-${this._escape(state.sceneTransition || 'wipe-skew')} is-on-air">
@@ -143,17 +218,19 @@
             this._lastGraphicId = null;
         }
 
-        _patchContent(mode, state, timerFormat) {
+        _patchContent(mode, state, timerFormat, isComposite = false) {
             const timeStr = timerFormat ? timerFormat.display : '00:00';
             const stoppage = timerFormat && timerFormat.stoppageDisplay ? timerFormat.stoppageDisplay : '';
             const periodLabel = timerFormat ? timerFormat.periodLabel : '1st Half';
             const homeLabel = state.homeCode || (state.homeName || 'HOM').substring(0, 3);
             const awayLabel = state.awayCode || (state.awayName || 'AWY').substring(0, 3);
 
-            // Position class for Championship bar
-            const wrapper = this._q('[data-role="cb-wrapper"]');
-            if (wrapper) {
-                wrapper.className = `championship-bar-wrapper pos-${state.overlayPosition || 'top_center'}`;
+            // Position class for Championship bar (only in single-scene legacy mode; composite layers handle position)
+            if (!isComposite) {
+                const wrapper = this._q('[data-role="cb-wrapper"]');
+                if (wrapper) {
+                    wrapper.className = `championship-bar-wrapper pos-${state.overlayPosition || 'top_center'}`;
+                }
             }
 
             // Score change pop detection
@@ -196,36 +273,56 @@
 
             // Logos / Flags (only update DOM when logo key actually changes)
             const homeLogoKey = `${state.homeLogo || ''}|${state.homeColor || ''}|${homeLabel}`;
-            const homeWing = this._q('[data-role="home-wing-media"]');
-            if (homeWing && this._lastLogoCache.home !== homeLogoKey) {
-                homeWing.innerHTML = this._renderWingMedia(state.homeLogo, state.homeColor, homeLabel);
+            if (this._lastLogoCache.home !== homeLogoKey) {
+                const media = this._renderWingMedia(state.homeLogo, state.homeColor, homeLabel);
+                this.container.querySelectorAll('[data-role="home-wing-media"]').forEach(el => el.innerHTML = media);
                 this._lastLogoCache.home = homeLogoKey;
             }
 
             const awayLogoKey = `${state.awayLogo || ''}|${state.awayColor || ''}|${awayLabel}`;
-            const awayWing = this._q('[data-role="away-wing-media"]');
-            if (awayWing && this._lastLogoCache.away !== awayLogoKey) {
-                awayWing.innerHTML = this._renderWingMedia(state.awayLogo, state.awayColor, awayLabel);
+            if (this._lastLogoCache.away !== awayLogoKey) {
+                const media = this._renderWingMedia(state.awayLogo, state.awayColor, awayLabel);
+                this.container.querySelectorAll('[data-role="away-wing-media"]').forEach(el => el.innerHTML = media);
                 this._lastLogoCache.away = awayLogoKey;
             }
 
-            const centerBadge = this._q('[data-role="center-badge-content"]');
-            if (centerBadge) {
-                const centerKey = state.centerLogo || 'text';
-                if (this._lastLogoCache.center !== centerKey) {
-                    centerBadge.innerHTML = state.centerLogo
-                        ? `<img src="${this._escape(state.centerLogo)}" alt="" class="max-h-11 max-w-[160px] object-contain" />`
-                        : `
-                            <div class="cb-center-brands">
-                                <span class="cb-brand-left" data-bind="centerBrandLeft">${this._escape(state.centerBrandLeft ?? 'LIVE')}</span>
-                                <span class="cb-brand-divider">|</span>
-                                <span data-bind="centerBrandRight">${this._escape(state.centerBrandRight ?? 'PRO')}</span>
+            const showFootball = state.showCenterFootball !== false;
+            const tLogoSrc = state.centerLogo || 'Logo/Fotball_2026_logo.png';
+            this.container.querySelectorAll('[data-role="l3-tournament-logo"]').forEach(el => {
+                if (el.getAttribute('src') !== tLogoSrc) el.setAttribute('src', tLogoSrc);
+            });
+            const centerBadgeKey = `${state.centerLogo || ''}|${state.centerBrandLeft || ''}|${state.centerBrandRight || ''}|${state.centerTitle || ''}|${state.centerSubtitle || ''}|${showFootball}`;
+            if (this._lastLogoCache.center !== centerBadgeKey) {
+                const footballSVG = showFootball ? `
+                    <svg class="cb-football-icon" viewBox="0 0 64 64" aria-hidden="true">
+                        <circle cx="32" cy="32" r="29" fill="var(--center-bg, #ffffff)" stroke="var(--center-brand-left, #0077cc)" stroke-width="3.5"/>
+                        <polygon points="32,19 43,27 39,40 25,40 21,27" fill="var(--score-box-bg, #00a8e8)" stroke="var(--center-text, #0f172a)" stroke-width="1.8" stroke-linejoin="round"/>
+                        <path d="M32 19 L32 6 M43 27 L56 22 M39 40 L48 53 M25 40 L16 53 M21 27 L8 22" stroke="var(--center-text, #0f172a)" stroke-width="2" stroke-linecap="round"/>
+                        <polygon points="32,3 38,9 26,9" fill="var(--center-brand-left, #0077cc)"/>
+                        <polygon points="58,20 55,28 61,27" fill="var(--center-brand-left, #0077cc)"/>
+                        <polygon points="6,20 9,28 3,27" fill="var(--center-brand-left, #0077cc)"/>
+                        <polygon points="49,56 42,52 46,60" fill="var(--center-brand-left, #0077cc)"/>
+                        <polygon points="15,56 22,52 18,60" fill="var(--center-brand-left, #0077cc)"/>
+                    </svg>
+                ` : '';
+                const badgeHTML = state.centerLogo
+                    ? `<img src="${this._escape(state.centerLogo)}" alt="" class="max-h-11 max-w-[160px] object-contain" />`
+                    : `
+                        <div class="cb-center-inner">
+                            ${footballSVG}
+                            <div class="text-center">
+                                <div class="cb-center-brands">
+                                    <span class="cb-brand-left" data-bind="centerBrandLeft">${this._escape(state.centerBrandLeft ?? 'LIVE')}</span>
+                                    <span class="cb-brand-divider">|</span>
+                                    <span data-bind="centerBrandRight">${this._escape(state.centerBrandRight ?? 'PRO')}</span>
+                                </div>
+                                <div class="cb-center-title" data-bind="centerTitle">${this._escape(state.centerTitle ?? state.tournamentName ?? 'CHAMPIONSHIP')}</div>
+                                <div class="cb-center-sub" data-bind="centerSubtitle">${this._escape(state.centerSubtitle ?? '')}</div>
                             </div>
-                            <div class="cb-center-title" data-bind="centerTitle">${this._escape(state.centerTitle ?? state.tournamentName ?? 'CHAMPIONSHIP')}</div>
-                            <div class="cb-center-sub" data-bind="centerSubtitle">${this._escape(state.centerSubtitle ?? '')}</div>
-                        `;
-                    this._lastLogoCache.center = centerKey;
-                }
+                        </div>
+                    `;
+                this.container.querySelectorAll('[data-role="center-badge-content"]').forEach(el => el.innerHTML = badgeHTML);
+                this._lastLogoCache.center = centerBadgeKey;
             }
 
             // Classic mode dynamic background colors
@@ -241,33 +338,53 @@
                 });
             }
 
-            // Stats card dynamic bars
-            if (mode === 'stats_card') {
+            // Stats card dynamic bars (patch if present in DOM)
+            if (this._q('[data-role="stats-rows"]')) {
                 this._patchStatsCard(state);
             }
 
-            // Lineup & Single-Team Squad Chart lists
-            if (mode === 'lineup_split') {
+            // Lineup & Single-Team Squad Chart lists (patch if present in DOM)
+            if (this._q('[data-role="home-lineup-list"]')) {
                 this._patchLineupSplit(state);
-            } else if (mode === 'squad_home') {
+            }
+            if (this._q('[data-role="squad-starters-home"]')) {
                 this._patchSquadChart('home', state);
-            } else if (mode === 'squad_away') {
+            }
+            if (this._q('[data-role="squad-starters-away"]')) {
                 this._patchSquadChart('away', state);
             }
 
             // Ticker message
-            if (mode === 'ticker') {
+            if (this._q('.layout-ticker')) {
                 const latestEvt = state.events && state.events[0];
                 const evtText = latestEvt
                     ? `Latest: ${latestEvt.minute}' ${latestEvt.type.replace('_', ' ').toUpperCase()} — ${latestEvt.player || latestEvt.playerIn || ''}`
                     : '';
-                this._setText('tickerContent', [state.eventMessage, evtText, state.bottomText].filter(Boolean).join('   •   '));
+                const lines = [...new Set([state.eventMessage, evtText, state.bottomText]
+                    .filter(Boolean)
+                    .flatMap(t => String(t).split(/\r?\n/).map(s => s.trim()).filter(Boolean)))];
+                this._setText('tickerContent', lines.join('   •   '));
+            }
+
+            // Thank You Sponsors card
+            if (this._q('[data-role="sponsors-grid"]')) {
+                this._patchSponsorsCard(state);
+            }
+
+            // Logo Showcase (Multi-Logo)
+            if (this._q('[data-role="showcase-logos-grid"]')) {
+                this._patchLogoShowcase(state);
+            }
+
+            // Live Time & Date Widget (With Seconds)
+            if (this._q('[data-role="clock-time"]')) {
+                this._patchClockWidget(state);
             }
         }
 
-        _applyThemeVars(state) {
+        _applyThemeVars(state, targetEl = null) {
             if (typeof document === 'undefined' || !document.documentElement) return;
-            const root = document.documentElement;
+            const root = targetEl || document.documentElement;
             root.style.setProperty('--overlay-bg', state.bgColor || '#0044cc');
             root.style.setProperty('--overlay-box-bg', state.boxBgColor || '#00a8e8');
             root.style.setProperty('--overlay-row-bg', state.rowBgColor || '#0b0e14');
@@ -288,6 +405,19 @@
             root.style.setProperty('--border-radius', state.borderRadius || '0.25rem');
             root.style.setProperty('--overlay-opacity', state.bgOpacity !== undefined ? state.bgOpacity : 0.98);
             root.style.setProperty('--overlay-scale', state.overlayScale || 1.0);
+            root.style.setProperty('--football-size', `${Number(state.centerFootballSize) || 44}px`);
+            const outsidePct = state.centerFootballOutsidePct !== undefined ? Number(state.centerFootballOutsidePct) : 80;
+            root.style.setProperty('--football-offset-y', `-${Math.max(0, Math.min(100, outsidePct))}%`);
+            root.style.setProperty('--timer-font-size', `${Number(state.timerFontSize) || 30}px`);
+            root.style.setProperty('--showcase-logo-size', `${Number(state.showcaseLogoSize) || 72}px`);
+            root.style.setProperty('--clock-time-size', `${Number(state.clockTimeSize) || 30}px`);
+            root.style.setProperty('--clock-date-size', `${Number(state.clockDateSize) || 12}px`);
+            root.style.setProperty('--clock-time-font', state.clockTimeFont || 'ui-monospace, SFMono-Regular, Menlo, monospace');
+            root.style.setProperty('--clock-date-font', state.clockDateFont || "'Inter', sans-serif");
+            root.style.setProperty('--additional-text-size', `${Number(state.additionalTextSize) || 13}px`);
+            root.style.setProperty('--ticker-speed', `${Math.max(4, Number(state.tickerSpeedSec) || 16)}s`);
+            root.style.setProperty('--ticker-bg', state.tickerBgColor || '#0b0e14');
+            root.style.setProperty('--ticker-text', state.tickerTextColor || '#ffffff');
         }
 
         _applyChromaKey(chromaKey) {
@@ -345,7 +475,6 @@
 
                     ${showTimer ? `
                         <div class="cb-timer-drawer" style="${isStraight ? 'clip-path: none;' : ''}">
-                            ${state.showPeriod ? `<span class="cb-timer-period-tag" data-bind="periodCode">1H</span>` : ''}
                             <span class="cb-timer-value bug-time" data-bind="timer">00:00</span>
                             <span class="bug-stoppage" data-bind="stoppage" style="display:none;"></span>
                         </div>
@@ -373,28 +502,51 @@
             `;
         }
 
-        // --- Template 3: Lower Third ---
+        // --- Template 3: Lower Third (Broadcast TV Strip with Tournament & Team Logos) ---
         _buildLowerThirdHTML() {
             return `
                 <div class="layout-lower-third">
                     <div class="l3-header">
-                        <span data-bind="tournamentName">Football Championship</span>
-                        <span><span data-bind="venue">Live Match</span> &bull; <span class="bug-time" data-bind="timer">00:00</span></span>
+                        <div class="l3-header-left">
+                            <img data-role="l3-tournament-logo" src="Logo/Fotball_2026_logo.png" alt="" class="l3-tourney-logo" />
+                            <span class="l3-tourney-name" data-bind="tournamentName">Football Championship</span>
+                            <span class="l3-match-pill" data-bind="matchTitle">Live Match</span>
+                        </div>
+                        <div class="l3-header-right">
+                            <span data-bind="venue">Main Stadium</span>
+                            <span class="l3-sep">&bull;</span>
+                            <span class="l3-period-pill" data-bind="periodLabel">1st Half</span>
+                            <span class="l3-timer-pill">
+                                <span class="bug-time" data-bind="timer">00:00</span>
+                                <span class="bug-stoppage" data-bind="stoppage" style="display:none;"></span>
+                            </span>
+                        </div>
                     </div>
                     <div class="l3-body">
                         <div class="l3-team-block home">
-                            <span class="w-3 h-10 rounded-full" style="background:var(--home-color);"></span>
-                            <span class="l3-team-name" data-bind="homeName">Home Team</span>
+                            <span class="l3-accent-bar" style="background:var(--home-color);"></span>
+                            <div class="l3-team-logo" data-role="home-wing-media"></div>
+                            <div class="l3-team-text">
+                                <div class="l3-team-name" data-bind="homeName">Home Team</div>
+                                <div class="l3-team-sub" data-bind="homeDesc"></div>
+                            </div>
                         </div>
                         <div class="l3-score-center">
-                            <span class="l3-score-display" data-bind="homeScore">0</span>
-                            <span class="text-xl font-bold opacity-40">&mdash;</span>
-                            <span class="l3-score-display" data-bind="awayScore">0</span>
+                            <span class="l3-score-box" data-bind="homeScore">0</span>
+                            <span class="l3-score-vs">-</span>
+                            <span class="l3-score-box" data-bind="awayScore">0</span>
                         </div>
                         <div class="l3-team-block away">
-                            <span class="l3-team-name" data-bind="awayName">Away Team</span>
-                            <span class="w-3 h-10 rounded-full" style="background:var(--away-color);"></span>
+                            <div class="l3-team-text text-right">
+                                <div class="l3-team-name" data-bind="awayName">Away Team</div>
+                                <div class="l3-team-sub" data-bind="awayDesc"></div>
+                            </div>
+                            <div class="l3-team-logo" data-role="away-wing-media"></div>
+                            <span class="l3-accent-bar" style="background:var(--away-color);"></span>
                         </div>
+                    </div>
+                    <div class="l3-footer-bar">
+                        <span class="ticker-marquee-track" data-bind="bottomText">LIVE BROADCAST STREAM</span>
                     </div>
                 </div>
             `;
@@ -455,12 +607,8 @@
 
         _patchLineupSplit(state) {
             const renderList = (roster) => {
-                const starters = (roster || []).filter(p => p.isStarter !== false);
-                const bench = (roster || []).filter(p => p.isStarter === false);
-                return `<div class="lineup-subgrid">${starters.map(p => this._formatPlayerRow(p)).join('')}</div>` +
-                    (bench.length
-                        ? `<div class="text-[10px] uppercase tracking-wider opacity-60 mt-2.5 mb-1 font-bold">Substitutes</div><div class="lineup-subgrid">${bench.map(p => this._formatPlayerRow(p)).join('')}</div>`
-                        : '');
+                const starters = (roster || []).filter(p => p.isStarter !== false).slice(0, 11);
+                return `<div class="lineup-subgrid">${starters.map(p => this._formatPlayerRow(p)).join('')}</div>`;
             };
 
             const hLogo = this._q('[data-role="lineup-home-logo"]');
@@ -638,17 +786,153 @@
             return `
                 <div class="layout-ticker">
                     <div class="ticker-badge">LIVE</div>
-                    <div class="ticker-score-pill">
-                        <span data-bind="homeCode">HOM</span>
-                        <span data-bind="homeScore">0</span>
-                        <span>-</span>
-                        <span data-bind="awayScore">0</span>
-                        <span data-bind="awayCode">AWY</span>
-                        <span class="opacity-60 font-mono text-xs bug-time" data-bind="timer">00:00</span>
+                    <div class="ticker-text">
+                        <span class="ticker-marquee-track" data-bind="tickerContent">Live Broadcast Coverage</span>
                     </div>
-                    <div class="ticker-text" data-bind="tickerContent">Live Broadcast Coverage</div>
                 </div>
             `;
+        }
+
+        // --- Template 7b: Thank You Sponsors Card ---
+        _buildSponsorsCardHTML() {
+            return `
+                <div class="layout-sponsors-card">
+                    <div class="sponsors-header">
+                        <span data-bind="sponsorTitle">THANK YOU TO OUR SPONSORS</span>
+                        <span class="opacity-75" data-bind="tournamentName">Tournament</span>
+                    </div>
+                    <div class="sponsors-grid" data-role="sponsors-grid"></div>
+                </div>
+            `;
+        }
+
+        _patchSponsorsCard(state) {
+            this._setText('sponsorTitle', state.sponsorTitle || 'THANK YOU TO OUR SPONSORS');
+            const grid = this._q('[data-role="sponsors-grid"]');
+            if (!grid) return;
+            const list = Array.isArray(state.sponsors) ? state.sponsors : [];
+            if (list.length === 0) {
+                grid.innerHTML = `<div class="text-xs opacity-65 py-2">Add sponsors in Control Room → Thank You Sponsors</div>`;
+                return;
+            }
+            grid.innerHTML = list.map(sp => `
+                <div class="sponsor-item-card">
+                    ${sp.logo ? `<img src="${this._escape(sp.logo)}" alt="${this._escape(sp.name)}" class="sponsor-item-logo" />` : `<div class="sponsor-item-fallback">${this._escape((sp.name || 'SP').slice(0, 2).toUpperCase())}</div>`}
+                    <div class="min-w-0">
+                        <div class="sponsor-item-name">${this._escape(sp.name || 'Sponsor')}</div>
+                        <div class="sponsor-item-role">${this._escape(sp.role || 'Thank you for your support!')}</div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // --- Template 7c: Multi-Logo Showcase ---
+        _buildLogoShowcaseHTML() {
+            return `<div class="layout-logo-showcase" data-role="showcase-logos-grid"></div>`;
+        }
+
+        _patchLogoShowcase(state) {
+            const grid = this._q('[data-role="showcase-logos-grid"]');
+            if (!grid) return;
+            const list = Array.isArray(state.showcaseLogos) ? state.showcaseLogos : [];
+            if (list.length === 0) {
+                if (this._showcaseTimer) { clearInterval(this._showcaseTimer); this._showcaseTimer = null; }
+                this._lastShowcaseKey = null;
+                grid.innerHTML = `<div class="showcase-logo-empty">Upload 1 or more logos in Control Room</div>`;
+                return;
+            }
+
+            const tx = state.showcaseLogoTransition || 'fade-zoom';
+            const intervalMs = Math.max(1000, Math.round((Number(state.showcaseLogoIntervalSec) || 4) * 1000));
+            const key = `${list.map(i => i.id).join(',')}|${tx}|${intervalMs}`;
+
+            const applyItemStyles = () => {
+                const items = grid.querySelectorAll('.showcase-logo-item');
+                list.forEach((item, idx) => {
+                    const card = items[idx];
+                    if (!card) return;
+                    const bg = item.bg || '#ffffff';
+                    card.style.background = bg === 'transparent' ? 'transparent' : bg;
+                    card.style.borderColor = bg === 'transparent' ? 'transparent' : '';
+                    card.style.boxShadow = bg === 'transparent' ? 'none' : '';
+                    card.style.borderRadius = item.radius !== undefined ? `${item.radius}px` : '';
+                    card.style.padding = item.fit === 'cover' ? '0px' : '6px';
+                    const img = card.querySelector('.showcase-logo-img');
+                    if (img) {
+                        img.style.objectFit = item.fit || 'contain';
+                        img.style.transform = `translate(${Number(item.cropX) || 0}%, ${Number(item.cropY) || 0}%) scale(${item.zoom !== undefined ? Number(item.zoom) : 1})`;
+                    }
+                });
+            };
+
+            if (this._lastShowcaseKey === key) {
+                applyItemStyles();
+                return;
+            }
+            this._lastShowcaseKey = key;
+            if (this._showcaseTimer) { clearInterval(this._showcaseTimer); this._showcaseTimer = null; }
+
+            this._showcaseIndex = (this._showcaseIndex || 0) % list.length;
+            grid.innerHTML = list.map((item, idx) => `
+                <div class="showcase-logo-item tx-${this._escape(tx)} ${idx === this._showcaseIndex ? 'is-active' : ''}">
+                    <img src="${this._escape(item.src)}" alt="${this._escape(item.label || '')}" class="showcase-logo-img" />
+                </div>
+            `).join('');
+            applyItemStyles();
+
+            if (list.length > 1) {
+                this._showcaseTimer = setInterval(() => {
+                    const items = grid.querySelectorAll('.showcase-logo-item');
+                    if (!items || items.length < 2) return;
+                    items[this._showcaseIndex % items.length].classList.remove('is-active');
+                    this._showcaseIndex = (this._showcaseIndex + 1) % items.length;
+                    items[this._showcaseIndex].classList.add('is-active');
+                }, intervalMs);
+            }
+        }
+
+        // --- Template 7d: Live Time & Date Widget (With Seconds) ---
+        _buildClockWidgetHTML() {
+            return `
+                <div class="layout-clock-widget">
+                    <div class="clock-time-text" data-role="clock-time">00:00:00</div>
+                    <div class="clock-date-text" data-role="clock-date">Mon, 01 Jan 2026</div>
+                </div>
+            `;
+        }
+
+        _patchClockWidget(state) {
+            this._clockOpts = {
+                showDate: state.clockShowDate !== false,
+                hour24: Boolean(state.clockHour24)
+            };
+            const updateNow = () => {
+                const timeEl = this._q('[data-role="clock-time"]');
+                const dateEl = this._q('[data-role="clock-date"]');
+                if (!timeEl) return;
+                const now = new Date();
+                const opts = this._clockOpts || {};
+                const timeStr = now.toLocaleTimeString([], {
+                    hour: '2-digit',
+                    minute: '2-digit',
+                    second: '2-digit',
+                    hour12: !opts.hour24
+                });
+                if (timeEl.textContent !== timeStr) timeEl.textContent = timeStr;
+                if (dateEl) {
+                    if (opts.showDate === false) {
+                        dateEl.style.display = 'none';
+                    } else {
+                        dateEl.style.display = 'block';
+                        const dateStr = now.toLocaleDateString([], { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' });
+                        if (dateEl.textContent !== dateStr) dateEl.textContent = dateStr;
+                    }
+                }
+            };
+            updateNow();
+            if (!this._clockWidgetTimer) {
+                this._clockWidgetTimer = setInterval(updateNow, 500);
+            }
         }
 
         // --- Template 8: Classic 4-Row Grid (100% Backward Compatible) ---
@@ -676,20 +960,38 @@
         }
 
         // --- Scoped Event Popups (Goal, Card, Sub, Player Spotlight) ---
-        _renderActiveGraphic(graphic) {
+        _renderActiveGraphic(graphic, state = {}) {
             const slot = this._q('[data-role="graphic-slot"]');
             if (!slot) return;
+
+            slot.style.setProperty('--gfx-x', `${Number(state.graphicX) || 0}px`);
+            slot.style.setProperty('--gfx-y', `${Number(state.graphicY) || 0}px`);
+            slot.style.setProperty('--gfx-scale', `${state.graphicScale !== undefined ? Number(state.graphicScale) : 1}`);
 
             if (!graphic || (graphic.expiresAt && Date.now() > graphic.expiresAt)) {
                 if (this._lastGraphicId !== null) {
                     if (this.activeGraphicTimer) clearTimeout(this.activeGraphicTimer);
-                    slot.innerHTML = '';
                     this._lastGraphicId = null;
+                    const banner = slot.querySelector ? slot.querySelector('.broadcast-event-banner') : null;
+                    if (banner && banner.classList) {
+                        banner.classList.add('is-leaving');
+                        this.activeGraphicTimer = setTimeout(() => {
+                            if (this._lastGraphicId === null) slot.innerHTML = '';
+                        }, 360);
+                    } else {
+                        slot.innerHTML = '';
+                    }
                 }
                 return;
             }
 
-            if (this._lastGraphicId === graphic.id) return; // Already animating this graphic
+            if (this._lastGraphicId === graphic.id) {
+                const existing = slot.querySelector ? slot.querySelector('.broadcast-event-banner') : null;
+                if (existing && state.graphicTransition) {
+                    existing.className = `broadcast-event-banner tx-${this._escape(state.graphicTransition)}`;
+                }
+                return; // Already animating this graphic
+            }
             this._lastGraphicId = graphic.id;
 
             const badgeClass = (graphic.type === 'goal' || graphic.type === 'penalty') ? 'goal'
@@ -702,7 +1004,7 @@
                 goal: '⚽',
                 penalty: '⚽',
                 owngoal: '⚽',
-                red_card: '<span style="display:inline-block;width:16px;height:22px;background:#ffffff;border-radius:2px;box-shadow:0 2px 4px rgba(0,0,0,0.4);transform:rotate(-8deg);border:2px solid #991b1b;"></span>',
+                red_card: '<span style="display:inline-block;width:16px;height:22px;background:#ef4444;border-radius:2px;box-shadow:0 2px 4px rgba(0,0,0,0.4);transform:rotate(-8deg);border:2px solid #ffffff;"></span>',
                 yellow_card: '<span style="display:inline-block;width:16px;height:22px;background:#fef08a;border-radius:2px;box-shadow:0 2px 4px rgba(0,0,0,0.35);transform:rotate(-8deg);border:2px solid #854d0e;"></span>',
                 sub: '🔄',
                 var: '📺',
@@ -725,8 +1027,9 @@
                 }
             }
 
+            const gfxTx = this._escape(state.graphicTransition || 'slide-down');
             slot.innerHTML = `
-                <div class="broadcast-event-banner" style="border-color: ${this._escape(borderColor)};">
+                <div class="broadcast-event-banner tx-${gfxTx} is-entering" style="border-color: ${this._escape(borderColor)};">
                     <div class="event-banner-badge ${badgeClass}">
                         <span>${iconHtml}</span>
                         <span>${this._escape(graphic.title || 'MATCH EVENT')}</span>
@@ -738,22 +1041,32 @@
                     </div>
                 </div>
             `;
+            const mountedBanner = slot.querySelector ? slot.querySelector('.broadcast-event-banner') : null;
+            if (mountedBanner) {
+                void mountedBanner.offsetWidth;
+                mountedBanner.classList.remove('is-entering');
+            }
 
-            if (this.activeGraphicTimer) clearTimeout(this.activeGraphicTimer);
-            const remaining = Math.max(500, (graphic.expiresAt || 0) - Date.now());
-            this.activeGraphicTimer = setTimeout(() => {
-                const banner = slot.querySelector ? slot.querySelector('.broadcast-event-banner') : null;
-                if (banner && banner.classList) {
-                    banner.classList.add('is-leaving');
-                    setTimeout(() => {
+            if (this.activeGraphicTimer) {
+                clearTimeout(this.activeGraphicTimer);
+                this.activeGraphicTimer = null;
+            }
+            if (Number.isFinite(graphic.expiresAt)) {
+                const remaining = Math.max(500, graphic.expiresAt - Date.now());
+                this.activeGraphicTimer = setTimeout(() => {
+                    const banner = slot.querySelector ? slot.querySelector('.broadcast-event-banner') : null;
+                    if (banner && banner.classList) {
+                        banner.classList.add('is-leaving');
+                        setTimeout(() => {
+                            slot.innerHTML = '';
+                            this._lastGraphicId = null;
+                        }, 300);
+                    } else {
                         slot.innerHTML = '';
                         this._lastGraphicId = null;
-                    }, 300);
-                } else {
-                    slot.innerHTML = '';
-                    this._lastGraphicId = null;
-                }
-            }, remaining);
+                    }
+                }, remaining);
+            }
         }
 
         _escape(str) {

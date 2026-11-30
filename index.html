@@ -64,74 +64,51 @@
             </p>
         </div>
 
-        <!-- Portals Grid (3 Primary Interfaces) -->
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <!-- Portals Grid (2 Primary Interfaces) -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-4xl mx-auto">
 
             <!-- Portal 1: Live Match Control Room -->
-            <a href="control.html" class="interactive-card bg-slate-900/90 border border-red-500/40 rounded-2xl p-6 flex flex-col justify-between group">
+            <a href="control.html" class="interactive-card bg-slate-900/90 border border-red-500/40 rounded-2xl p-8 flex flex-col justify-between group">
                 <div class="space-y-4">
-                    <div class="w-12 h-12 rounded-xl bg-red-600/20 text-red-400 border border-red-500/30 flex items-center justify-center text-2xl font-black">
+                    <div class="w-14 h-14 rounded-2xl bg-red-600/20 text-red-400 border border-red-500/30 flex items-center justify-center text-3xl font-black">
                         🔴
                     </div>
                     <div>
-                        <h2 class="text-xl font-black text-white group-hover:text-red-400 transition">Live Control Room</h2>
-                        <p class="text-xs text-slate-400 mt-1">Real-time match operations console</p>
+                        <h2 class="text-2xl font-black text-white group-hover:text-red-400 transition">Live Control Room</h2>
+                        <p class="text-sm text-slate-400 mt-1">Single-screen match operations & broadcast console</p>
                     </div>
-                    <ul class="text-xs text-slate-300 space-y-2 pt-2 border-t border-slate-800">
-                        <li class="flex items-center gap-2">✓ Big tactile score controls & undo</li>
-                        <li class="flex items-center gap-2">✓ Drift-free match clock & stoppage time</li>
-                        <li class="flex items-center gap-2">✓ Event logger (Goals, Cards, Subs, VAR)</li>
-                        <li class="flex items-center gap-2">✓ Live OBS mini preview</li>
+                    <ul class="text-xs text-slate-300 space-y-2.5 pt-3 border-t border-slate-800">
+                        <li class="flex items-center gap-2">✓ Big score controls, NWU team presets & Undo</li>
+                        <li class="flex items-center gap-2">✓ Drift-free match clock, period selector & stoppage</li>
+                        <li class="flex items-center gap-2">✓ 1-click on-air graphics (Goals, Cards, Subs, VAR)</li>
+                        <li class="flex items-center gap-2">✓ Real-time multi-scene OBS director & mini preview</li>
                     </ul>
                 </div>
-                <div class="mt-6 pt-4 border-t border-slate-800 flex items-center justify-between text-xs font-bold text-red-400">
+                <div class="mt-8 pt-4 border-t border-slate-800 flex items-center justify-between text-xs font-black text-red-400 tracking-wider">
                     <span>LAUNCH CONTROL ROOM</span>
                     <span>&rarr;</span>
                 </div>
             </a>
 
             <!-- Portal 2: Public Scoreboard & OBS Overlay -->
-            <a href="scoreboard.html" target="_blank" class="interactive-card bg-slate-900/90 border border-emerald-500/40 rounded-2xl p-6 flex flex-col justify-between group">
+            <a href="scoreboard.html" target="_blank" class="interactive-card bg-slate-900/90 border border-emerald-500/40 rounded-2xl p-8 flex flex-col justify-between group">
                 <div class="space-y-4">
-                    <div class="w-12 h-12 rounded-xl bg-emerald-600/20 text-emerald-400 border border-emerald-500/30 flex items-center justify-center text-2xl font-black">
+                    <div class="w-14 h-14 rounded-2xl bg-emerald-600/20 text-emerald-400 border border-emerald-500/30 flex items-center justify-center text-3xl font-black">
                         📺
                     </div>
                     <div>
-                        <h2 class="text-xl font-black text-white group-hover:text-emerald-400 transition">Scoreboard & OBS Overlay</h2>
-                        <p class="text-xs text-slate-400 mt-1">Clean, lightweight display interface</p>
+                        <h2 class="text-2xl font-black text-white group-hover:text-emerald-400 transition">Scoreboard & OBS Overlay</h2>
+                        <p class="text-sm text-slate-400 mt-1">Clean, transparent browser source for OBS Studio</p>
                     </div>
-                    <ul class="text-xs text-slate-300 space-y-2 pt-2 border-t border-slate-800">
-                        <li class="flex items-center gap-2">✓ Transparent background & chroma key</li>
-                        <li class="flex items-center gap-2">✓ Top TV score bug, lower thirds & cards</li>
-                        <li class="flex items-center gap-2">✓ Dynamic animated goal & card popups</li>
-                        <li class="flex items-center gap-2">✓ Zero lag & sub-millisecond sync</li>
+                    <ul class="text-xs text-slate-300 space-y-2.5 pt-3 border-t border-slate-800">
+                        <li class="flex items-center gap-2">✓ 1080p broadcast score bugs, lineups & lower-thirds</li>
+                        <li class="flex items-center gap-2">✓ Dynamic animated goal & card popups (no flicker)</li>
+                        <li class="flex items-center gap-2">✓ Transparent background & optional Chroma Key</li>
+                        <li class="flex items-center gap-2">✓ Zero build step, instant local cross-tab sync</li>
                     </ul>
                 </div>
-                <div class="mt-6 pt-4 border-t border-slate-800 flex items-center justify-between text-xs font-bold text-emerald-400">
+                <div class="mt-8 pt-4 border-t border-slate-800 flex items-center justify-between text-xs font-black text-emerald-400 tracking-wider">
                     <span>VIEW LIVE SCOREBOARD</span>
-                    <span>&rarr;</span>
-                </div>
-            </a>
-
-            <!-- Portal 3: Tournament & Admin Dashboard -->
-            <a href="admin.html" class="interactive-card bg-slate-900/90 border border-blue-500/40 rounded-2xl p-6 flex flex-col justify-between group">
-                <div class="space-y-4">
-                    <div class="w-12 h-12 rounded-xl bg-blue-600/20 text-blue-400 border border-blue-500/30 flex items-center justify-center text-2xl font-black">
-                        🏆
-                    </div>
-                    <div>
-                        <h2 class="text-xl font-black text-white group-hover:text-blue-400 transition">Tournament Manager</h2>
-                        <p class="text-xs text-slate-400 mt-1">Tournaments, fixtures & standings</p>
-                    </div>
-                    <ul class="text-xs text-slate-300 space-y-2 pt-2 border-t border-slate-800">
-                        <li class="flex items-center gap-2">✓ Automatic points table & goal difference</li>
-                        <li class="flex items-center gap-2">✓ Round-robin & knockout bracket generator</li>
-                        <li class="flex items-center gap-2">✓ Team rosters, club crests & colors</li>
-                        <li class="flex items-center gap-2">✓ 1-click load fixture to live match</li>
-                    </ul>
-                </div>
-                <div class="mt-6 pt-4 border-t border-slate-800 flex items-center justify-between text-xs font-bold text-blue-400">
-                    <span>OPEN ADMIN DASHBOARD</span>
                     <span>&rarr;</span>
                 </div>
             </a>

@@ -153,7 +153,7 @@ body.chroma-blue {
 }
 
 /* -------------------------------------------------------------
-   2. LOWER THIRD BROADCAST BAR
+   2. LOWER THIRD BROADCAST BAR (TV Aesthetic with Logos)
 ------------------------------------------------------------- */
 .layout-lower-third {
     position: absolute;
@@ -162,11 +162,11 @@ body.chroma-blue {
     transform: translateX(-50%);
     width: 90%;
     max-width: 1200px;
-    background: var(--overlay-bg);
+    background: linear-gradient(135deg, rgba(255,255,255,0.08) 0%, rgba(0,0,0,0.35) 100%), var(--overlay-bg);
     color: var(--overlay-text, #ffffff);
-    border-radius: var(--border-radius);
-    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.6);
-    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: calc(var(--border-radius, 0.25rem) * 2);
+    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+    border: 1px solid rgba(255, 255, 255, 0.18);
     display: flex;
     flex-direction: column;
     overflow: hidden;
@@ -175,52 +175,174 @@ body.chroma-blue {
 }
 
 .l3-header {
-    background: var(--timer-bg, rgba(0, 0, 0, 0.35));
+    background: linear-gradient(90deg, rgba(0,0,0,0.45), rgba(0,0,0,0.2)), var(--timer-bg, rgba(0, 0, 0, 0.45));
     color: var(--timer-text, #ffffff);
     border-bottom: 2px solid var(--overlay-accent);
-    padding: 0.55rem 1.5rem;
+    padding: 0.45rem 1.25rem;
     display: flex;
+    align-items: center;
     justify-content: space-between;
-    font-size: 0.85rem;
-    font-weight: 700;
+    gap: 1rem;
+    font-size: 0.8rem;
+    font-weight: 800;
     text-transform: uppercase;
-    letter-spacing: 0.1em;
+    letter-spacing: 0.08em;
+}
+
+.l3-header-left, .l3-header-right {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    min-width: 0;
+}
+
+.l3-tourney-logo {
+    width: 26px;
+    height: 26px;
+    object-fit: contain;
+    border-radius: 4px;
+    background: rgba(255, 255, 255, 0.92);
+    padding: 2px;
+    flex-shrink: 0;
+}
+
+.l3-match-pill, .l3-period-pill {
+    font-size: 0.68rem;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.12);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    white-space: nowrap;
+}
+
+.l3-timer-pill {
+    font-family: ui-monospace, SFMono-Regular, monospace;
+    font-weight: 900;
+    font-size: 0.9rem;
+    color: var(--overlay-accent, #38bdf8);
+    white-space: nowrap;
 }
 
 .l3-body {
     display: flex;
     align-items: center;
-    padding: 1rem 1.5rem;
+    padding: 0.85rem 1.35rem;
+    gap: 1rem;
+    background: linear-gradient(90deg, color-mix(in srgb, var(--home-color) 16%, transparent) 0%, transparent 28%, transparent 72%, color-mix(in srgb, var(--away-color) 16%, transparent) 100%);
 }
 
 .l3-team-block {
     flex: 1;
+    min-width: 0;
     display: flex;
     align-items: center;
-    gap: 1rem;
+    gap: 0.85rem;
 }
 
 .l3-team-block.away {
     justify-content: flex-end;
 }
 
+.l3-accent-bar {
+    width: 6px;
+    height: 48px;
+    border-radius: 999px;
+    flex-shrink: 0;
+    box-shadow: 0 0 12px rgba(255, 255, 255, 0.25);
+}
+
+.l3-team-logo {
+    width: 56px;
+    height: 56px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.94);
+    border: 2px solid rgba(255, 255, 255, 0.25);
+    padding: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    flex-shrink: 0;
+    box-shadow: 0 6px 14px rgba(0, 0, 0, 0.35);
+}
+
+.l3-team-logo img, .l3-team-logo svg {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+.l3-team-text {
+    min-width: 0;
+    flex: 1;
+}
+
 .l3-team-name {
-    font-size: 1.75rem;
-    font-weight: 800;
+    font-size: 1.55rem;
+    font-weight: 900;
     text-transform: uppercase;
+    line-height: 1.1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.l3-team-sub {
+    font-size: calc(var(--additional-text-size, 13px) * 0.92);
+    font-weight: 600;
+    opacity: 0.75;
+    letter-spacing: 0.04em;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    margin-top: 2px;
 }
 
 .l3-score-center {
     display: flex;
     align-items: center;
-    gap: 1.5rem;
-    padding: 0 2rem;
+    gap: 0.75rem;
+    padding: 0.35rem 1rem;
+    border-radius: 12px;
+    background: rgba(0, 0, 0, 0.35);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    flex-shrink: 0;
 }
 
-.l3-score-display {
-    font-size: 2.75rem;
+.l3-score-box {
+    min-width: 48px;
+    height: 52px;
+    padding: 0 12px;
+    border-radius: 8px;
+    background: linear-gradient(180deg, rgba(255,255,255,0.2) 0%, rgba(0,0,0,0.2) 100%), var(--score-box-bg, #00a8e8);
+    color: var(--score-text-color, #ffffff);
+    font-size: 2.25rem;
     font-weight: 900;
-    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35);
+}
+
+.l3-score-vs {
+    font-size: 1.25rem;
+    font-weight: 900;
+    opacity: 0.55;
+}
+
+.l3-footer-bar {
+    background: var(--ticker-bg, linear-gradient(90deg, var(--home-color), var(--overlay-accent), var(--away-color)));
+    color: var(--ticker-text, #ffffff);
+    font-size: var(--additional-text-size, 13px);
+    font-weight: 800;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    padding: 4px 12px;
+    overflow: hidden;
+    white-space: nowrap;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
 }
 
 /* -------------------------------------------------------------
@@ -299,9 +421,12 @@ body.chroma-blue {
     align-items: flex-start;
     padding-top: 124px;
     z-index: 2000;
+    transform: translate(var(--gfx-x, 0px), var(--gfx-y, 0px)) scale(var(--gfx-scale, 1));
+    transform-origin: top center;
+    transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-.preview-box .graphic-slot {
+.preview-box:not(:has(.preview-stage-scaler)) .graphic-slot {
     padding-top: 0;
     align-items: flex-end;
     padding-bottom: 6px;
@@ -317,16 +442,34 @@ body.chroma-blue {
     border: 2px solid #eab308;
     overflow: hidden;
     color: #ffffff;
-    animation: banner-slide-in 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-    transition: opacity 0.3s ease, transform 0.3s ease;
+    transition: transform 0.42s cubic-bezier(0.16, 1, 0.3, 1),
+                opacity 0.32s ease,
+                clip-path 0.42s cubic-bezier(0.16, 1, 0.3, 1);
+    will-change: transform, opacity, clip-path;
 }
 
-.broadcast-event-banner.is-leaving {
-    opacity: 0;
-    transform: translateY(-12px) scale(0.96);
-}
+.broadcast-event-banner.tx-slide-down.is-entering,
+.broadcast-event-banner.tx-slide-down.is-leaving { opacity: 0; transform: translateY(-48px); }
+.broadcast-event-banner.tx-slide-up.is-entering,
+.broadcast-event-banner.tx-slide-up.is-leaving { opacity: 0; transform: translateY(48px); }
+.broadcast-event-banner.tx-slide-left.is-entering,
+.broadcast-event-banner.tx-slide-left.is-leaving { opacity: 0; transform: translateX(-70px); }
+.broadcast-event-banner.tx-slide-right.is-entering,
+.broadcast-event-banner.tx-slide-right.is-leaving { opacity: 0; transform: translateX(70px); }
+.broadcast-event-banner.tx-fade-zoom.is-entering,
+.broadcast-event-banner.tx-fade-zoom.is-leaving { opacity: 0; transform: scale(0.86); }
+.broadcast-event-banner.tx-pop-scale.is-entering,
+.broadcast-event-banner.tx-pop-scale.is-leaving { opacity: 0; transform: scale(0.65); }
+.broadcast-event-banner.tx-flip-bar.is-entering,
+.broadcast-event-banner.tx-flip-bar.is-leaving { opacity: 0; transform: perspective(800px) rotateX(-80deg); }
+.broadcast-event-banner.tx-wipe-skew { clip-path: polygon(-10% -10%, 110% -10%, 110% 110%, -10% 110%); }
+.broadcast-event-banner.tx-wipe-skew.is-entering,
+.broadcast-event-banner.tx-wipe-skew.is-leaving { opacity: 0; clip-path: polygon(0 0, 0 0, -15% 100%, 0 100%); }
+.broadcast-event-banner.tx-clean-cut { transition: none !important; }
+.broadcast-event-banner.tx-clean-cut.is-entering,
+.broadcast-event-banner.tx-clean-cut.is-leaving { opacity: 0; }
 
-.preview-box .broadcast-event-banner {
+.preview-box:not(:has(.preview-stage-scaler)) .broadcast-event-banner {
     transform: scale(0.62);
     transform-origin: bottom center;
     animation: none !important;
@@ -469,8 +612,8 @@ body.chroma-blue {
     transform: translate(-50%, -50%) scale(var(--overlay-scale, 1));
 }
 
-/* Preview container fit override */
-.preview-box .championship-bar-wrapper {
+/* Legacy Preview container fit override */
+.preview-box:not(:has(.preview-stage-scaler)) .championship-bar-wrapper {
     position: relative !important;
     top: auto !important;
     left: auto !important;
@@ -592,9 +735,10 @@ body.chroma-blue {
 
 /* Center Tournament / Sponsor Block */
 .cb-center-badge {
+    position: relative;
     min-width: 158px;
-    max-width: 220px;
-    padding: 4px 14px;
+    max-width: 240px;
+    padding: 8px 14px 4px;
     background: linear-gradient(180deg, rgba(255,255,255,0.18) 0%, rgba(0,0,0,0.06) 100%), var(--center-bg, #ffffff);
     color: var(--center-text, #0f172a);
     display: flex;
@@ -604,6 +748,23 @@ body.chroma-blue {
     text-align: center;
     line-height: 1.08;
     box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.06);
+}
+.cb-center-inner {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+}
+.cb-football-icon {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    transform: translate(-50%, var(--football-offset-y, -80%));
+    width: var(--football-size, 44px);
+    height: var(--football-size, 44px);
+    z-index: 20;
+    pointer-events: none;
+    filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.35));
 }
 .cb-center-brands {
     display: flex;
@@ -654,7 +815,7 @@ body.chroma-blue {
     border-bottom: 2px solid rgba(255, 255, 255, 0.55);
 }
 .cb-timer-value {
-    font-size: 1.85rem;
+    font-size: var(--timer-font-size, 30px);
     font-weight: 900;
     font-variant-numeric: tabular-nums;
     letter-spacing: 0.04em;
@@ -672,8 +833,220 @@ body.chroma-blue {
 }
 
 /* -------------------------------------------------------------
-   7. REAL-TV SCENE TRANSITIONS & SCORE ANIMATIONS
+   7. REAL-TV SCENE TRANSITIONS & MULTI-LAYER STAGE
 ------------------------------------------------------------- */
+.broadcast-stage {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+}
+
+/* Children inside .broadcast-layer flow normally so layer box matches child size */
+.broadcast-layer > .championship-bar-wrapper,
+.broadcast-layer > .layout-score-bug,
+.broadcast-layer > .layout-lower-third,
+.broadcast-layer > .layout-ticker {
+    position: relative !important;
+    top: auto !important;
+    right: auto !important;
+    bottom: auto !important;
+    left: auto !important;
+    transform: none !important;
+    margin: 0 auto;
+}
+
+.broadcast-layer > .layout-lower-third {
+    width: min(1100px, 84vw);
+}
+
+.broadcast-layer > .layout-ticker {
+    width: min(1600px, 88vw);
+}
+
+.preview-stage-scaler .broadcast-layer > .layout-lower-third {
+    width: 1200px;
+}
+
+.preview-stage-scaler .broadcast-layer > .layout-ticker {
+    width: 1760px;
+}
+
+/* Layer Base for Single-OBS-URL Architecture */
+.broadcast-layer {
+    position: absolute;
+    box-sizing: border-box;
+    z-index: 10;
+    transition: transform 0.45s cubic-bezier(0.16, 1, 0.3, 1),
+                opacity 0.35s ease,
+                clip-path 0.45s cubic-bezier(0.16, 1, 0.3, 1),
+                visibility 0.45s;
+    will-change: transform, opacity, clip-path;
+}
+
+.broadcast-layer.is-off-air {
+    pointer-events: none;
+    opacity: 0;
+    visibility: hidden;
+}
+
+/* Positional Anchors */
+.broadcast-layer.pos-top_center {
+    top: 36px;
+    left: 50%;
+    --anchor-x: -50%;
+    --anchor-y: 0px;
+}
+.broadcast-layer.pos-top_left {
+    top: 36px;
+    left: 44px;
+    --anchor-x: 0px;
+    --anchor-y: 0px;
+}
+.broadcast-layer.pos-top_right {
+    top: 36px;
+    right: 44px;
+    --anchor-x: 0px;
+    --anchor-y: 0px;
+}
+.broadcast-layer.pos-bottom_center {
+    bottom: 40px;
+    left: 50%;
+    --anchor-x: -50%;
+    --anchor-y: 0px;
+}
+.broadcast-layer.pos-bottom_left {
+    bottom: 40px;
+    left: 44px;
+    --anchor-x: 0px;
+    --anchor-y: 0px;
+}
+.broadcast-layer.pos-bottom_right {
+    bottom: 40px;
+    right: 44px;
+    --anchor-x: 0px;
+    --anchor-y: 0px;
+}
+.broadcast-layer.pos-center {
+    top: 50%;
+    left: 50%;
+    --anchor-x: -50%;
+    --anchor-y: -50%;
+}
+
+/* 1. TV Wipe (Angled Broadcast Wipe) */
+.broadcast-layer.tx-wipe-skew.is-on-air,
+.scene-stage.tx-wipe-skew.is-on-air {
+    clip-path: polygon(-20% -140%, 120% -140%, 120% 130%, -20% 130%);
+    opacity: 1;
+    transform: translate(calc(var(--anchor-x, 0px) + var(--pos-x, 0px)), calc(var(--anchor-y, 0px) + var(--pos-y, 0px))) scale(var(--layer-scale, 1));
+}
+.broadcast-layer.tx-wipe-skew.is-off-air,
+.scene-stage.tx-wipe-skew.is-off-air {
+    clip-path: polygon(0 -140%, 0 -140%, -15% 130%, 0 130%);
+    opacity: 0;
+    transform: translate(calc(var(--anchor-x, 0px) + var(--pos-x, 0px)), calc(var(--anchor-y, 0px) + var(--pos-y, 0px))) scale(var(--layer-scale, 1));
+}
+
+/* 2. Slide Down (Top Entrance) */
+.broadcast-layer.tx-slide-down.is-on-air,
+.scene-stage.tx-slide-down.is-on-air {
+    transform: translate(calc(var(--anchor-x, 0px) + var(--pos-x, 0px)), calc(var(--anchor-y, 0px) + var(--pos-y, 0px))) scale(var(--layer-scale, 1));
+    opacity: 1;
+}
+.broadcast-layer.tx-slide-down.is-off-air,
+.scene-stage.tx-slide-down.is-off-air {
+    transform: translate(calc(var(--anchor-x, 0px) + var(--pos-x, 0px)), calc(var(--anchor-y, 0px) + var(--pos-y, 0px) - 70px)) scale(var(--layer-scale, 1));
+    opacity: 0;
+}
+
+/* 3. Slide Up (Bottom Entrance) */
+.broadcast-layer.tx-slide-up.is-on-air,
+.scene-stage.tx-slide-up.is-on-air {
+    transform: translate(calc(var(--anchor-x, 0px) + var(--pos-x, 0px)), calc(var(--anchor-y, 0px) + var(--pos-y, 0px))) scale(var(--layer-scale, 1));
+    opacity: 1;
+}
+.broadcast-layer.tx-slide-up.is-off-air,
+.scene-stage.tx-slide-up.is-off-air {
+    transform: translate(calc(var(--anchor-x, 0px) + var(--pos-x, 0px)), calc(var(--anchor-y, 0px) + var(--pos-y, 0px) + 70px)) scale(var(--layer-scale, 1));
+    opacity: 0;
+}
+
+/* 4. Slide Left (From Left Entrance) */
+.broadcast-layer.tx-slide-left.is-on-air,
+.scene-stage.tx-slide-left.is-on-air {
+    transform: translate(calc(var(--anchor-x, 0px) + var(--pos-x, 0px)), calc(var(--anchor-y, 0px) + var(--pos-y, 0px))) scale(var(--layer-scale, 1));
+    opacity: 1;
+}
+.broadcast-layer.tx-slide-left.is-off-air,
+.scene-stage.tx-slide-left.is-off-air {
+    transform: translate(calc(var(--anchor-x, 0px) + var(--pos-x, 0px) - 90px), calc(var(--anchor-y, 0px) + var(--pos-y, 0px))) scale(var(--layer-scale, 1));
+    opacity: 0;
+}
+
+/* 5. Slide Right (From Right Entrance) */
+.broadcast-layer.tx-slide-right.is-on-air,
+.scene-stage.tx-slide-right.is-on-air {
+    transform: translate(calc(var(--anchor-x, 0px) + var(--pos-x, 0px)), calc(var(--anchor-y, 0px) + var(--pos-y, 0px))) scale(var(--layer-scale, 1));
+    opacity: 1;
+}
+.broadcast-layer.tx-slide-right.is-off-air,
+.scene-stage.tx-slide-right.is-off-air {
+    transform: translate(calc(var(--anchor-x, 0px) + var(--pos-x, 0px) + 90px), calc(var(--anchor-y, 0px) + var(--pos-y, 0px))) scale(var(--layer-scale, 1));
+    opacity: 0;
+}
+
+/* 6. Fade & Zoom */
+.broadcast-layer.tx-fade-zoom.is-on-air,
+.scene-stage.tx-fade-zoom.is-on-air {
+    transform: translate(calc(var(--anchor-x, 0px) + var(--pos-x, 0px)), calc(var(--anchor-y, 0px) + var(--pos-y, 0px))) scale(var(--layer-scale, 1));
+    opacity: 1;
+}
+.broadcast-layer.tx-fade-zoom.is-off-air,
+.scene-stage.tx-fade-zoom.is-off-air {
+    transform: translate(calc(var(--anchor-x, 0px) + var(--pos-x, 0px)), calc(var(--anchor-y, 0px) + var(--pos-y, 0px))) scale(calc(var(--layer-scale, 1) * 0.88));
+    opacity: 0;
+}
+
+/* 7. 3D Perspective Flip */
+.broadcast-layer.tx-flip-bar.is-on-air,
+.scene-stage.tx-flip-bar.is-on-air {
+    transform: perspective(900px) translate(calc(var(--anchor-x, 0px) + var(--pos-x, 0px)), calc(var(--anchor-y, 0px) + var(--pos-y, 0px))) rotateX(0deg) scale(var(--layer-scale, 1));
+    opacity: 1;
+}
+.broadcast-layer.tx-flip-bar.is-off-air,
+.scene-stage.tx-flip-bar.is-off-air {
+    transform: perspective(900px) translate(calc(var(--anchor-x, 0px) + var(--pos-x, 0px)), calc(var(--anchor-y, 0px) + var(--pos-y, 0px))) rotateX(-85deg) scale(calc(var(--layer-scale, 1) * 0.9));
+    opacity: 0;
+}
+
+/* 8. Pop & Bounce Scale */
+.broadcast-layer.tx-pop-scale.is-on-air,
+.scene-stage.tx-pop-scale.is-on-air {
+    transform: translate(calc(var(--anchor-x, 0px) + var(--pos-x, 0px)), calc(var(--anchor-y, 0px) + var(--pos-y, 0px))) scale(var(--layer-scale, 1));
+    opacity: 1;
+}
+.broadcast-layer.tx-pop-scale.is-off-air,
+.scene-stage.tx-pop-scale.is-off-air {
+    transform: translate(calc(var(--anchor-x, 0px) + var(--pos-x, 0px)), calc(var(--anchor-y, 0px) + var(--pos-y, 0px))) scale(calc(var(--layer-scale, 1) * 0.65));
+    opacity: 0;
+}
+
+/* 9. Instant Clean Cut */
+.broadcast-layer.tx-clean-cut,
+.scene-stage.tx-clean-cut {
+    transition: none !important;
+}
+.broadcast-layer.tx-clean-cut.is-on-air {
+    transform: translate(calc(var(--anchor-x, 0px) + var(--pos-x, 0px)), calc(var(--anchor-y, 0px) + var(--pos-y, 0px))) scale(var(--layer-scale, 1));
+    opacity: 1;
+}
+.broadcast-layer.tx-clean-cut.is-off-air {
+    transform: translate(calc(var(--anchor-x, 0px) + var(--pos-x, 0px)), calc(var(--anchor-y, 0px) + var(--pos-y, 0px))) scale(var(--layer-scale, 1));
+    opacity: 0;
+}
+
+/* Legacy Single Scene Stage compatibility */
 .scene-stage {
     width: 100%;
     height: 100%;
@@ -687,50 +1060,9 @@ body.chroma-blue {
                 clip-path 0.5s cubic-bezier(0.16, 1, 0.3, 1);
     will-change: transform, opacity, clip-path;
 }
-
 .scene-stage.is-off-air {
     pointer-events: none;
     opacity: 0;
-}
-
-.scene-stage.tx-wipe-skew.is-on-air {
-    clip-path: polygon(-10% -10%, 110% -10%, 110% 110%, -10% 110%);
-    opacity: 1;
-}
-.scene-stage.tx-wipe-skew.is-off-air {
-    clip-path: polygon(0 0, 0 0, -15% 100%, 0 100%);
-    opacity: 0;
-}
-
-.scene-stage.tx-slide-up.is-on-air {
-    transform: translateY(0);
-    opacity: 1;
-}
-.scene-stage.tx-slide-up.is-off-air {
-    transform: translateY(48px);
-    opacity: 0;
-}
-
-.scene-stage.tx-slide-down.is-on-air {
-    transform: translateY(0);
-    opacity: 1;
-}
-.scene-stage.tx-slide-down.is-off-air {
-    transform: translateY(-48px);
-    opacity: 0;
-}
-
-.scene-stage.tx-fade-zoom.is-on-air {
-    transform: scale(1);
-    opacity: 1;
-}
-.scene-stage.tx-fade-zoom.is-off-air {
-    transform: scale(0.94);
-    opacity: 0;
-}
-
-.scene-stage.tx-clean-cut {
-    transition: none !important;
 }
 
 @keyframes score-pop {
@@ -849,8 +1181,8 @@ body.chroma-blue {
     height: 44px;
     display: flex;
     align-items: stretch;
-    background: var(--overlay-bg);
-    color: var(--overlay-text);
+    background: var(--ticker-bg, var(--overlay-bg));
+    color: var(--ticker-text, var(--overlay-text));
     border-radius: var(--border-radius);
     border: 1px solid rgba(255, 255, 255, 0.16);
     box-shadow: 0 10px 25px rgba(0, 0, 0, 0.55);
@@ -885,14 +1217,27 @@ body.chroma-blue {
 
 .ticker-text {
     flex: 1;
+    min-width: 0;
     display: flex;
     align-items: center;
     padding: 0 18px;
-    font-size: 0.88rem;
+    font-size: var(--additional-text-size, 14px);
     font-weight: 600;
     white-space: nowrap;
     overflow: hidden;
-    text-overflow: ellipsis;
+}
+
+.ticker-marquee-track {
+    display: inline-block;
+    white-space: nowrap;
+    padding-left: 100%;
+    animation: ticker-marquee var(--ticker-speed, 16s) linear infinite;
+    will-change: transform;
+}
+
+@keyframes ticker-marquee {
+    0% { transform: translateX(0); }
+    100% { transform: translateX(-100%); }
 }
 
 /* Team Logo Badge for Lineup & Squad Charts */
@@ -1001,13 +1346,233 @@ body.chroma-blue {
     border-bottom: 1px solid rgba(255, 255, 255, 0.12);
 }
 
-/* Preview Box Scaling for All Templates */
-.preview-box .layout-lower-third,
-.preview-box .layout-full-card,
-.preview-box .layout-lineup-split,
-.preview-box .layout-squad-chart,
-.preview-box .layout-ticker,
-.preview-box .layout-score-bug {
+/* -------------------------------------------------------------
+   9b. THANK YOU SPONSORS CARD
+------------------------------------------------------------- */
+.layout-sponsors-card {
+    width: min(1260px, calc(92vw / var(--overlay-scale, 1)));
+    max-width: calc(94vw / var(--overlay-scale, 1));
+    box-sizing: border-box;
+    background: linear-gradient(135deg, rgba(255,255,255,0.08) 0%, rgba(0,0,0,0.35) 100%), var(--overlay-bg);
+    color: var(--overlay-text, #ffffff);
+    border-radius: calc(var(--border-radius, 0.25rem) * 2);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.6);
+    overflow: hidden;
+    opacity: var(--overlay-opacity, 0.98);
+}
+
+.sponsors-header {
+    background: var(--timer-bg, rgba(0, 0, 0, 0.45));
+    color: var(--timer-text, #ffffff);
+    border-bottom: 2px solid var(--overlay-accent);
+    padding: 0.65rem 1.4rem;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+    font-size: 0.85rem;
+    font-weight: 900;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+}
+
+.sponsors-grid {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: stretch;
+    justify-content: center;
+    gap: 1.25rem;
+    padding: 1.35rem 1.5rem;
+}
+
+.sponsor-item-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    min-width: 185px;
+    gap: 0.7rem;
+    padding: 1rem 1.25rem;
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+.sponsor-item-logo {
+    width: 128px;
+    height: 128px;
+    object-fit: contain;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.96);
+    padding: 8px;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
+    flex-shrink: 0;
+}
+
+.sponsor-item-fallback {
+    width: 128px;
+    height: 128px;
+    border-radius: 12px;
+    background: var(--score-box-bg, #00a8e8);
+    color: var(--score-text-color, #ffffff);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 900;
+    font-size: 2rem;
+    flex-shrink: 0;
+}
+
+.sponsor-item-name {
+    font-size: 1rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    line-height: 1.15;
+}
+
+.sponsor-item-role {
+    font-size: 0.75rem;
+    opacity: 0.8;
+    font-weight: 600;
+}
+
+.preview-stage-scaler .layout-sponsors-card {
+    width: min(1260px, calc(1760px / var(--overlay-scale, 1)));
+    max-width: calc(1800px / var(--overlay-scale, 1));
+}
+
+/* -------------------------------------------------------------
+   9c. MULTI-LOGO SHOWCASE (Sequential Rotating Apparition)
+------------------------------------------------------------- */
+.layout-logo-showcase {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: calc(var(--showcase-logo-size, 72px) + 20px);
+    min-height: calc(var(--showcase-logo-size, 72px) + 20px);
+}
+
+.showcase-logo-item {
+    position: absolute;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: calc(var(--showcase-logo-size, 72px) + 16px);
+    height: calc(var(--showcase-logo-size, 72px) + 16px);
+    aspect-ratio: 1 / 1;
+    padding: 6px;
+    overflow: hidden;
+    border-radius: calc(var(--border-radius, 0.25rem) * 2);
+    background: rgba(255, 255, 255, 0.94);
+    border: 2px solid var(--overlay-accent, rgba(255, 255, 255, 0.35));
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45);
+    opacity: 0;
+    pointer-events: none;
+    transition: transform 0.55s cubic-bezier(0.16, 1, 0.3, 1),
+                opacity 0.45s ease,
+                clip-path 0.55s cubic-bezier(0.16, 1, 0.3, 1);
+    will-change: transform, opacity, clip-path;
+}
+
+.showcase-logo-item.is-active {
+    position: relative;
+    opacity: var(--overlay-opacity, 0.98);
+    transform: translate3d(0, 0, 0) scale(1);
+    clip-path: polygon(-10% -10%, 110% -10%, 110% 110%, -10% 110%);
+}
+
+.showcase-logo-item.tx-fade-zoom:not(.is-active) { transform: scale(0.82); opacity: 0; }
+.showcase-logo-item.tx-slide-left:not(.is-active) { transform: translateX(-60px); opacity: 0; }
+.showcase-logo-item.tx-slide-right:not(.is-active) { transform: translateX(60px); opacity: 0; }
+.showcase-logo-item.tx-slide-up:not(.is-active) { transform: translateY(45px); opacity: 0; }
+.showcase-logo-item.tx-slide-down:not(.is-active) { transform: translateY(-45px); opacity: 0; }
+.showcase-logo-item.tx-flip-bar:not(.is-active) { transform: perspective(700px) rotateY(90deg); opacity: 0; }
+.showcase-logo-item.tx-pop-scale:not(.is-active) { transform: scale(0.55); opacity: 0; }
+.showcase-logo-item.tx-wipe-skew:not(.is-active) { clip-path: polygon(0 0, 0 0, -15% 100%, 0 100%); opacity: 0; }
+.showcase-logo-item.tx-clean-cut { transition: none !important; }
+
+.showcase-logo-img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    transform-origin: center center;
+}
+
+.showcase-logo-empty {
+    padding: 8px 16px;
+    border-radius: 8px;
+    background: var(--overlay-bg, #0f172a);
+    color: var(--overlay-text, #ffffff);
+    font-size: 0.75rem;
+    font-weight: 700;
+}
+
+/* -------------------------------------------------------------
+   9d. LIVE TIME & DATE WIDGET (WITH SECONDS)
+------------------------------------------------------------- */
+.layout-clock-widget {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 0.6rem 1.25rem;
+    border-radius: calc(var(--border-radius, 0.25rem) * 2);
+    background: linear-gradient(135deg, rgba(255,255,255,0.08) 0%, rgba(0,0,0,0.35) 100%), var(--timer-bg, #0b0e14);
+    color: var(--timer-text, #ffffff);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-bottom: 3px solid var(--overlay-accent, #00a8e8);
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55);
+    opacity: var(--overlay-opacity, 0.98);
+    text-align: center;
+}
+
+.clock-time-text {
+    font-family: var(--clock-time-font, ui-monospace, SFMono-Regular, Menlo, monospace);
+    font-size: var(--clock-time-size, 30px);
+    font-weight: 900;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.05em;
+    line-height: 1.1;
+}
+
+.clock-date-text {
+    font-family: var(--clock-date-font, 'Inter', sans-serif);
+    font-size: var(--clock-date-size, 12px);
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    opacity: 0.82;
+    margin-top: 3px;
+}
+
+/* Preview Box Scaling */
+.preview-box {
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.preview-stage-scaler {
+    width: 1920px;
+    height: 1080px;
+    transform: scale(var(--preview-zoom, 0.185));
+    transform-origin: center center;
+    flex-shrink: 0;
+}
+
+/* Legacy Preview Box Fallback for Single Scene Previews outside Multi-Layer Stage */
+.preview-box:not(:has(.preview-stage-scaler)) .layout-lower-third,
+.preview-box:not(:has(.preview-stage-scaler)) .layout-full-card,
+.preview-box:not(:has(.preview-stage-scaler)) .layout-lineup-split,
+.preview-box:not(:has(.preview-stage-scaler)) .layout-squad-chart,
+.preview-box:not(:has(.preview-stage-scaler)) .layout-ticker,
+.preview-box:not(:has(.preview-stage-scaler)) .layout-score-bug {
     position: relative !important;
     top: auto !important;
     left: auto !important;

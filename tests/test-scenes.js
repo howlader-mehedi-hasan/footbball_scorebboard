@@ -73,6 +73,29 @@ assert.strictEqual(notifyCount, 1, 'Card event must trigger exactly 1 notificati
 assert.strictEqual(manager.getState().stats.home.yellowCards, prevYellow + 1);
 assert.strictEqual(manager.getState().activeGraphic.type, 'yellow_card');
 assert.strictEqual(manager.getState().activeGraphic.detail, 'Late tackle');
+assert.strictEqual(manager.getState().activeGraphic.expiresAt, null, 'Card banner must stay persistent until dismissed');
+manager.clearGraphic();
+assert.strictEqual(manager.getState().activeGraphic, null, 'clearGraphic must dismiss active banner');
 unsub();
+
+// 8. Single-URL Composite State & X/Y Positioning
+const defaultScorebug = manager.getScene('scorebug');
+assert.strictEqual(defaultScorebug.x, 0);
+assert.strictEqual(defaultScorebug.y, 0);
+assert.strictEqual(defaultScorebug.scale, 1.0);
+
+// Update X, Y, Scale & Transition
+manager.upsertScene('scorebug', { x: 45, y: -20, scale: 1.15, transition: 'slide-down' });
+const updatedScorebug = manager.getScene('scorebug');
+assert.strictEqual(updatedScorebug.x, 45);
+assert.strictEqual(updatedScorebug.y, -20);
+assert.strictEqual(updatedScorebug.scale, 1.15);
+assert.strictEqual(updatedScorebug.transition, 'slide-down');
+
+// Composite Render State (Single OBS URL)
+const compositeRender = manager.resolveRenderState(null);
+assert.strictEqual(compositeRender.isComposite, true);
+assert.ok(compositeRender.scenes && compositeRender.scenes.scorebug);
+assert.strictEqual(compositeRender.scenes.scorebug.x, 45);
 
 console.log('✅ All Multi-Scene, Theme & Roster unit tests passed!');

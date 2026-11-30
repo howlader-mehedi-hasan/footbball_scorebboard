@@ -30,6 +30,8 @@
                 visible: true,
                 transition: 'wipe-skew',
                 position: 'top_center',
+                x: 0,
+                y: 0,
                 scale: 1.0,
                 overrides: {}
             },
@@ -41,17 +43,21 @@
                 visible: true,
                 transition: 'slide-up',
                 position: 'bottom_center',
+                x: 0,
+                y: 0,
                 scale: 1.0,
                 overrides: {}
             },
             'lineup': {
                 id: 'lineup',
-                label: 'Both Teams Lineup',
+                label: 'Starting XI & Squad',
                 template: 'lineup_split',
                 themeId: 'uefa_champions',
-                visible: true,
+                visible: false,
                 transition: 'fade-zoom',
                 position: 'center',
+                x: 0,
+                y: 0,
                 scale: 1.0,
                 overrides: {}
             },
@@ -60,9 +66,11 @@
                 label: 'Home Player Chart',
                 template: 'squad_home',
                 themeId: 'championship_tv',
-                visible: true,
+                visible: false,
                 transition: 'wipe-skew',
                 position: 'center',
+                x: 0,
+                y: 0,
                 scale: 1.0,
                 overrides: {}
             },
@@ -71,9 +79,11 @@
                 label: 'Away Player Chart',
                 template: 'squad_away',
                 themeId: 'sky_sports_live',
-                visible: true,
+                visible: false,
                 transition: 'wipe-skew',
                 position: 'center',
+                x: 0,
+                y: 0,
                 scale: 1.0,
                 overrides: {}
             },
@@ -82,9 +92,11 @@
                 label: 'Match Statistics',
                 template: 'stats_card',
                 themeId: 'premier_broadcast',
-                visible: true,
+                visible: false,
                 transition: 'slide-up',
                 position: 'bottom_center',
+                x: 0,
+                y: 0,
                 scale: 1.0,
                 overrides: {}
             },
@@ -93,9 +105,11 @@
                 label: 'Full Match Card',
                 template: 'full_card',
                 themeId: 'world_cup_gold',
-                visible: true,
+                visible: false,
                 transition: 'fade-zoom',
                 position: 'center',
+                x: 0,
+                y: 0,
                 scale: 1.0,
                 overrides: {}
             },
@@ -104,9 +118,50 @@
                 label: 'Live Event Ticker',
                 template: 'ticker',
                 themeId: 'espn_fc',
-                visible: true,
+                visible: false,
                 transition: 'slide-up',
                 position: 'bottom_center',
+                x: 0,
+                y: 0,
+                scale: 1.0,
+                overrides: {}
+            },
+            'sponsors': {
+                id: 'sponsors',
+                label: 'Thank You Sponsors',
+                template: 'sponsors_card',
+                themeId: 'world_cup_gold',
+                visible: false,
+                transition: 'fade-zoom',
+                position: 'bottom_center',
+                x: 0,
+                y: 0,
+                scale: 1.0,
+                overrides: {}
+            },
+            'logos': {
+                id: 'logos',
+                label: 'Logo Showcase',
+                template: 'logo_showcase',
+                themeId: 'championship_tv',
+                visible: false,
+                transition: 'fade-zoom',
+                position: 'top_right',
+                x: 0,
+                y: 0,
+                scale: 1.0,
+                overrides: {}
+            },
+            'clock': {
+                id: 'clock',
+                label: 'Live Time & Date',
+                template: 'clock_widget',
+                themeId: 'championship_tv',
+                visible: false,
+                transition: 'fade-zoom',
+                position: 'top_left',
+                x: 0,
+                y: 0,
                 scale: 1.0,
                 overrides: {}
             }
@@ -172,12 +227,32 @@
             overlayPosition: 'top_center',
             showLogos: true,
             showCenterBadge: true,
+            showCenterFootball: true,
+            centerFootballSize: 44,
+            centerFootballOutsidePct: 80,
+            timerFontSize: 30,
             showTimer: true,
             showPeriod: true,
             showStoppage: true,
             showEventTicker: true,
             showSponsor: true,
             sponsorText: 'Sponsored by Athletics Department',
+            sponsorTitle: 'THANK YOU TO OUR SPONSORS',
+            sponsors: [],
+            showcaseLogos: [],
+            showcaseLogoSize: 72,
+            showcaseLogoIntervalSec: 4,
+            showcaseLogoTransition: 'fade-zoom',
+            clockShowDate: true,
+            clockHour24: false,
+            clockTimeSize: 30,
+            clockDateSize: 12,
+            clockTimeFont: 'ui-monospace, SFMono-Regular, Menlo, monospace',
+            clockDateFont: "'Inter', sans-serif",
+            additionalTextSize: 13,
+            tickerSpeedSec: 16,
+            tickerBgColor: '#0b0e14',
+            tickerTextColor: '#ffffff',
 
             // Multi-Scene Registry (Dedicated URLs & Independent Control)
             scenes: getDefaultScenes(),
@@ -186,6 +261,10 @@
             // Match Events Timeline & On-Air Graphics
             events: [],
             activeGraphic: null,
+            graphicX: 0,
+            graphicY: 0,
+            graphicScale: 1.0,
+            graphicTransition: 'slide-down',
 
             // Match Statistics
             stats: {
@@ -456,8 +535,7 @@
                     detail: event.description || '',
                     playerIn: playerInName,
                     playerOut: playerOutName,
-                    minute: newEvent.minute,
-                    durationMs: (event.type === 'goal' || event.type === 'penalty') ? 7000 : 5000
+                    minute: newEvent.minute
                 }, false);
             }
 
@@ -477,7 +555,7 @@
                 ...graphic,
                 id: graphic.id || ('gfx_' + Date.now() + '_' + Math.random().toString(36).substr(2, 3)),
                 triggeredAt: Date.now(),
-                expiresAt: Date.now() + (graphic.durationMs || 5000)
+                expiresAt: graphic.durationMs ? Date.now() + graphic.durationMs : null
             };
             this.state.activeGraphic = payload;
             if (shouldNotify) {
@@ -497,8 +575,13 @@
 
         // --- Multi-Scene OBS Registry ---
         _ensureScenes() {
+            const defaults = getDefaultScenes();
             if (!this.state.scenes || typeof this.state.scenes !== 'object') {
-                this.state.scenes = getDefaultScenes();
+                this.state.scenes = defaults;
+            } else {
+                Object.keys(defaults).forEach(k => {
+                    if (!this.state.scenes[k]) this.state.scenes[k] = defaults[k];
+                });
             }
             return this.state.scenes;
         }
@@ -512,9 +595,9 @@
             return scenes[sceneId] || null;
         }
 
-        upsertScene(sceneId, patch) {
+        upsertScene(sceneId, patch, recordHistory = true) {
             const scenes = this._ensureScenes();
-            this._pushHistory();
+            if (recordHistory) this._pushHistory();
             const existing = scenes[sceneId] || {
                 id: sceneId,
                 label: patch.label || sceneId,
@@ -523,12 +606,17 @@
                 visible: true,
                 transition: 'wipe-skew',
                 position: 'top_center',
+                x: 0,
+                y: 0,
                 scale: 1.0,
                 overrides: {}
             };
             scenes[sceneId] = {
                 ...existing,
                 ...patch,
+                x: patch.x !== undefined ? Number(patch.x) : (existing.x !== undefined ? Number(existing.x) : 0),
+                y: patch.y !== undefined ? Number(patch.y) : (existing.y !== undefined ? Number(existing.y) : 0),
+                scale: patch.scale !== undefined ? Number(patch.scale) : (existing.scale !== undefined ? Number(existing.scale) : 1.0),
                 overrides: { ...(existing.overrides || {}), ...(patch.overrides || {}) }
             };
             this.notify(true);
@@ -566,7 +654,7 @@
             const themeObj = themes[resolvedThemeKey] || {};
 
             // If rendering a specific scene, merge base -> themeObj -> scene.overrides -> urlOverrides
-            // If no sceneId (legacy global preview), keep user's global color edits on top
+            // If no sceneId (composite multi-layer stage), provide all scenes for simultaneous rendering
             const composed = scene
                 ? {
                     ...base,
@@ -574,18 +662,25 @@
                     ...(scene.overrides || {}),
                     overlayMode: urlOverrides.layout || scene.template || base.overlayMode,
                     overlayPosition: scene.position || base.overlayPosition,
-                    overlayScale: scene.scale !== undefined ? scene.scale : base.overlayScale,
+                    overlayScale: scene.scale !== undefined ? scene.scale : (base.overlayScale || 1.0),
+                    sceneX: scene.x !== undefined ? scene.x : 0,
+                    sceneY: scene.y !== undefined ? scene.y : 0,
                     sceneVisible: scene.visible !== false,
                     sceneTransition: scene.transition || 'wipe-skew',
                     sceneId: scene.id,
-                    themePreset: resolvedThemeKey
+                    themePreset: resolvedThemeKey,
+                    isComposite: false,
+                    scenes
                 }
                 : {
                     ...base,
                     ...(urlOverrides.theme ? themeObj : {}),
                     overlayMode: urlOverrides.layout || base.overlayMode,
                     sceneVisible: true,
-                    sceneTransition: 'wipe-skew'
+                    sceneTransition: 'wipe-skew',
+                    isComposite: true,
+                    scenes,
+                    themes
                 };
 
             if (urlOverrides.chroma) composed.chromaKey = urlOverrides.chroma;
