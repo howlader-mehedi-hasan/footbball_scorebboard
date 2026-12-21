@@ -221,15 +221,11 @@
         }
         if (root.ControlScenes) root.ControlScenes.render();
         if (root.ControlPlayers) root.ControlPlayers.render();
-        if (root.ControlThemes) root.ControlThemes.render();
 
         if ($('preview-layout-name') && scene) {
             $('preview-layout-name').textContent = `${scene.label} (${scene.visible !== false ? 'ON AIR' : 'OFF AIR'})`;
         }
-        if (previewRenderer) {
-            const compositeRenderState = stateManager.resolveRenderState(null);
-            previewRenderer.render(compositeRenderState, stateManager.timer.format());
-        }
+        refreshPreview();
         updateTimerUI(stateManager.timer.format());
     }
 
@@ -373,20 +369,36 @@
     };
 
     let replayTimer;
+    function refreshPreview(sceneId, visible) {
+        if (!previewRenderer) return;
+        const editing = root.location?.hash === '#themes';
+        const scene = stateManager.getScene(stateManager.state.activeSceneId) || stateManager.getScene('scorebug');
+        const title = $('preview-title');
+        if (title) title.textContent = editing ? 'Preview · ' + scene.label : 'Overlay preview';
+        let draft = {};
+        if (editing) {
+            draft = {packageId: 'individual', activeGraphic: null,
+                scenes: {[scene.id]: {...scene, visible: visible ?? true}}};
+        } else if (visible !== undefined) {
+            draft.scenes = stateManager.projectLayers([[sceneId, visible]], true);
+        }
+        const output = stateManager.resolveRenderState(null, {}, draft);
+        previewRenderer.render(output, stateManager.timer.format());
+        if (editing && visible === undefined) root.ControlThemes?.render(output);
+    }
+
+    root.addEventListener('hashchange', () => {
+        clearTimeout(replayTimer);
+        refreshPreview();
+    });
+
     root.replayPreviewTransition = (sceneId = stateManager.state.activeSceneId || 'scorebug') => {
         const scene = stateManager.getScene(sceneId);
         if (!scene || !previewRenderer) return;
         clearTimeout(replayTimer);
-        const render = (previewVisible) => {
-            const draft = previewVisible === undefined ? {} : {
-                scenes: stateManager.projectLayers([[sceneId, previewVisible]], true)
-            };
-            const output = stateManager.resolveRenderState(null, {}, draft);
-            previewRenderer.render(output, stateManager.timer.format());
-        };
-        const onAir = scene.visible !== false;
-        render(!onAir);
-        replayTimer = setTimeout(() => render(), onAir ? 800 : 2400);
+        const onAir = root.location?.hash === '#themes' || scene.visible !== false;
+        refreshPreview(sceneId, !onAir);
+        replayTimer = setTimeout(() => refreshPreview(), onAir ? 800 : 2400);
         root.showToast('Preview only · ' + scene.label);
     };
 

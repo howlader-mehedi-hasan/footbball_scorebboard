@@ -29,7 +29,7 @@
     root.ControlThemes = {
         getActiveScene() {
             const id = root.stateManager.state.activeSceneId || 'scorebug';
-            return root.stateManager.getScene(id);
+            return root.stateManager.getScene(id) || root.stateManager.getScene('scorebug');
         },
 
         getSelectedKey() {
@@ -49,7 +49,6 @@
             if (activeId === 'scorebug') {
                 root.stateManager.applyTheme(key);
             }
-            this.render();
             if (typeof root.showToast === 'function') {
                 const t = root.stateManager.getThemes()[key];
                 root.showToast(`Applied "${t ? t.name : key}" to ${activeId}`);
@@ -78,7 +77,6 @@
             if (res) {
                 const activeId = root.stateManager.state.activeSceneId || 'scorebug';
                 root.stateManager.upsertScene(activeId, { themeId: res.key });
-                this.render();
                 if (typeof root.showToast === 'function') root.showToast(`Saved "${name.trim()}"`);
             }
         },
@@ -93,43 +91,14 @@
                 return;
             }
             root.stateManager.resetTheme(key);
-            this.render();
             if (typeof root.showToast === 'function') root.showToast('Theme reset to default');
         },
 
-        _renderMiniThemeBar(t) {
-            const homeBar = t.homeBarColor || t.bgColor || '#0044cc';
-            const awayBar = t.awayBarColor || t.bgColor || '#0044cc';
-            const scoreBg = t.scoreBoxBgColor || t.accentColor || '#00a8e8';
-            const scoreTxt = t.scoreTextColor || '#ffffff';
-            const centerBg = t.centerBgColor || '#ffffff';
-            const centerTxt = t.centerTextColor || '#0f172a';
-            const timerBg = t.timerBgColor || '#0b0e14';
-            const timerTxt = t.timerTextColor || '#ffffff';
-            const trim = t.trimColor || '#f1f5f9';
-            const teamTxt = t.textColor || '#ffffff';
-
-            return `
-                <div class="w-full py-2.5 px-1.5 flex flex-col items-center justify-center bg-slate-950/80">
-                    <div style="display:flex; align-items:stretch; height:22px; width:100%; max-width:210px; box-shadow:0 3px 8px rgba(0,0,0,0.45); border-radius:2px; overflow:hidden;">
-                        <div style="width:12px; background:#059669; border-right:2px solid ${trim};"></div>
-                        <div style="flex:1; background:${homeBar}; color:${teamTxt}; font-size:8px; font-weight:900; display:flex; align-items:center; justify-content:center;">HOM</div>
-                        <div style="width:18px; background:${scoreBg}; color:${scoreTxt}; font-size:10px; font-weight:900; display:flex; align-items:center; justify-content:center;">2</div>
-                        <div style="width:42px; background:${centerBg}; color:${centerTxt}; font-size:6px; font-weight:900; display:flex; align-items:center; justify-content:center; letter-spacing:0.04em;">LIVE</div>
-                        <div style="width:18px; background:${scoreBg}; color:${scoreTxt}; font-size:10px; font-weight:900; display:flex; align-items:center; justify-content:center;">1</div>
-                        <div style="flex:1; background:${awayBar}; color:${teamTxt}; font-size:8px; font-weight:900; display:flex; align-items:center; justify-content:center;">AWY</div>
-                        <div style="width:12px; background:#2563eb; border-left:2px solid ${trim};"></div>
-                    </div>
-                    <div style="background:${timerBg}; color:${timerTxt}; font-size:8px; font-weight:900; padding:1px 10px; clip-path:polygon(0 0, 100% 0, 90% 100%, 10% 100%); margin-top:-1px; font-family:monospace;">14:45</div>
-                </div>
-            `;
-        },
-
-        render() {
-            const themes = root.stateManager.getThemes();
+        render(output) {
+            const themes = output.themes;
             const scenes = root.stateManager.getScenes();
             const activeScene = this.getActiveScene();
-            const activeSceneId = activeScene ? activeScene.id : 'scorebug';
+            const activeSceneId = activeScene.id;
             const currentKey = this.getSelectedKey();
             const currentTx = (activeScene && activeScene.transition) || 'wipe-skew';
 
@@ -141,22 +110,44 @@
                 `).join('');
             }
 
-            // 1. Visual Theme Gallery (every theme has a real miniature scoreboard preview!)
+            // Render the selected template with each candidate palette.
             const gallery = document.getElementById('theme-visual-gallery');
             if (gallery) {
-                gallery.innerHTML = Object.keys(themes).map(k => {
-                    const t = themes[k];
+                const keys = Object.keys(themes);
+                gallery.innerHTML = keys.map(k => {
                     const isActive = k === currentKey;
                     return `
                         <button type="button" onclick="ControlThemes.selectTheme('${k}')" class="text-left rounded-xl overflow-hidden border transition-all cursor-pointer ${isActive ? 'border-blue-500 ring-2 ring-blue-500/60 bg-blue-950/30' : 'border-slate-800 hover:border-slate-600 bg-slate-900'}">
-                            ${this._renderMiniThemeBar(t)}
+                            <div class="theme-sample" aria-hidden="true"><div class="broadcast-layer"></div></div>
                             <div class="px-2.5 py-2 flex items-center justify-between gap-1 bg-slate-900/90 border-t border-slate-800">
-                                <span class="text-[11px] font-bold text-slate-200 truncate">${t.name}</span>
+                                <span class="text-[11px] font-bold text-slate-200 truncate"></span>
                                 ${isActive ? '<span class="text-[9px] font-black uppercase px-1.5 py-0.5 rounded bg-blue-600 text-white">Active</span>' : ''}
                             </div>
                         </button>
                     `;
                 }).join('');
+                const timer = root.stateManager.timer.format();
+                this.sizeObserver ??= new ResizeObserver(entries => {
+                    for (const {target} of entries) {
+                        const box = target.closest('.theme-sample');
+                        const layer = box.firstElementChild;
+                        const zoom = Math.min(1, (box.clientWidth - 24) / layer.offsetWidth,
+                            (box.clientHeight - 16) / layer.offsetHeight);
+                        layer.style.transform = `translate(-50%, -50%) scale(${Math.max(0, zoom)})`;
+                    }
+                });
+                this.sizeObserver.disconnect();
+                gallery.querySelectorAll('.theme-sample').forEach((box, i) => {
+                    const theme = themes[keys[i]];
+                    box.nextElementSibling.firstElementChild.textContent = theme.name;
+                    const layer = box.firstElementChild;
+                    const renderer = new root.OverlayRenderer(layer, {isPreview: true});
+                    renderer.renderLayer(activeScene.template, {...output, ...theme}, timer);
+                    // A thumbnail only needs one frame of the clock or logo rotation.
+                    renderer.dispose();
+                    this.sizeObserver.observe(box);
+                    this.sizeObserver.observe(layer);
+                });
             }
 
             // 2. Visual Transition Gallery (hover or click to see & test each animation!)

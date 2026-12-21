@@ -82,6 +82,8 @@ button:hover, a:hover{filter:brightness(1.15)}
 .overview li{display:flex;gap:14px;padding:10px 0;border-top:1px solid var(--line);text-transform:capitalize}
 .overview li small{display:block;color:var(--muted)}
 .monitor{position:sticky;top:88px}
+.theme-sample{position:relative;height:100px;overflow:hidden;background:var(--raised);pointer-events:none;overflow-wrap:normal}
+.theme-sample .broadcast-layer{top:50%;left:50%;width:max-content;max-width:1766px;transition:none;transform:scale(0)}
 .preview-box{aspect-ratio:16/9;container-type:inline-size;background:repeating-conic-gradient(#222c36 0 25%,#19222b 0 50%) 0/18px 18px}
 #quick-scene-switches{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding-top:5px}
 #quick-scene-switches button{display:flex;align-items:center;gap:8px;border-radius:7px;background:var(--raised);padding:9px;text-align:left;font-size:12px;font-weight:550;color:var(--muted);border:1px solid var(--line)}
@@ -158,7 +160,7 @@ button:hover, a:hover{filter:brightness(1.15)}
 
 
 /* Scope the shared controls so appearance changes never recolor the broadcast. */
-@scope (#workspace-main) to (.preview-box, #panel-dashboard, #desk-root) {
+@scope (#workspace-main) to (.theme-sample, .preview-box, #panel-dashboard, #desk-root) {
     :is(.bg-slate-900,[class*="bg-slate-900/"]){background-color:var(--panel)}
     :is([class*="bg-slate-8"],[class*="bg-slate-95"]){background-color:var(--raised)}
     [class*="border-slate-"]{border-color:var(--line)}
@@ -183,7 +185,7 @@ button:hover, a:hover{filter:brightness(1.15)}
     .bg-indigo-600.text-white{background:#14745c;color:white}
     .bg-emerald-600.text-white{background:#08785f;color:white}
 }
-@scope (body.ui-light #workspace-main) to (.preview-box, #panel-dashboard, #desk-root) {
+@scope (body.ui-light #workspace-main) to (.theme-sample, .preview-box, #panel-dashboard, #desk-root) {
     .text-purple-400{color:#752ca9}
     :is(.text-emerald-400,.text-emerald-300,.text-cyan-400){color:#00674e}
     :is(.text-blue-400,.text-indigo-400,.text-blue-300){color:#244eb5}

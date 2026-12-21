@@ -133,15 +133,7 @@
                 }
 
                 const data = { ...state, ...state.themes?.[sc.themeId], ...sc.overrides };
-                const signature = [sc.template, data.showLogos, data.showCenterBadge, data.showTimer, Number(data.slantAngle) === 0].join('|');
-                if (signature !== layer._mountedSignature) {
-                    layer.dispose();
-                    el.innerHTML = layer._buildTemplateForScene(sc.template, data);
-                    layer._mountedSignature = signature;
-                    layer._lastLogoCache = {};
-                }
-                layer._applyThemeVars(data, el);
-                layer._patchContent(sc.template, data, timerFormat, true);
+                layer.renderLayer(sc.template, data, timerFormat);
                 if (!first && !layer.visible) {
                     el.className = classes + ' is-off-air';
                     void el.offsetWidth;
@@ -149,6 +141,19 @@
                 el.className = classes + ' is-on-air';
                 layer.visible = true;
             }
+        }
+
+        renderLayer(template, data, timerFormat) {
+            const el = this.container;
+            const signature = [template, data.showLogos, data.showCenterBadge, data.showTimer, Number(data.slantAngle) === 0].join('|');
+            if (signature !== this._mountedSignature) {
+                this.dispose();
+                el.innerHTML = this._buildTemplateForScene(template, data);
+                this._mountedSignature = signature;
+                this._lastLogoCache = {};
+            }
+            this._applyThemeVars(data, el);
+            this._patchContent(template, data, timerFormat, true);
         }
 
         _renderSingleSceneStage(state, timerFormat) {

@@ -2,13 +2,16 @@ const assert = require('node:assert/strict');
 const vm = require('node:vm');
 const fs = require('node:fs');
 const ScoreboardState = require('../js/core/state');
-let keydown, restore, preview, modal = false;
+let keydown, navigate, restore, preview, modal = false;
 const window = {
     ScoreboardState,
     MatchTimer: require('../js/core/timer'),
     ScoreboardSyncClient: class { onStatusChange() {} },
     OverlayRenderer: class { render(output) { preview = output; } },
-    addEventListener(type, fn) { if (type === 'keydown') keydown = fn; }
+    addEventListener(type, fn) {
+        if (type === 'keydown') keydown = fn;
+        if (type === 'hashchange') navigate = fn;
+    }
 };
 const document = {
     getElementById: () => null,
@@ -42,6 +45,43 @@ for (const id of ['scorebug', 'lineup']) {
     assert.equal(manager.history.length, count);
 }
 console.log('Control shortcuts and preview isolation passed');
+
+// The gallery and monitor should preview the editing scene even when it is off air.
+const samples = Object.keys(manager.getThemes()).map(() => ({
+    firstElementChild: {}, nextElementSibling: {firstElementChild:{}}
+}));
+const gallery = {querySelectorAll: () => samples};
+document.getElementById = id => id === 'theme-visual-gallery' ? gallery : null;
+window.OverlayRenderer = class {
+    constructor(layer) { this.layer = layer; }
+    renderLayer(template, data) { Object.assign(this.layer, {template, color:data.bgColor}); }
+    dispose() {}
+};
+vm.runInNewContext(fs.readFileSync('js/ui/control-themes.js','utf8'), {
+    window, document, ResizeObserver:class { disconnect() {} observe() {} }
+});
+window.location = {hash:'#themes'};
+navigate();
+const layers = JSON.stringify(manager.getScenes());
+for (const scene of Object.values(manager.getScenes())) {
+    window.ControlThemes.switchTargetScene(scene.id);
+    assert.deepEqual(Object.keys(preview.scenes), [scene.id]);
+    assert.equal(preview.scenes[scene.id].visible, true);
+    assert.ok(samples.every(box => box.firstElementChild.template === scene.template));
+    assert.deepEqual(samples.map(box => box.firstElementChild.color),
+        Object.values(manager.getThemes()).map(t => t.bgColor));
+}
+window.ControlThemes.switchTargetScene('logos');
+window.replayPreviewTransition();
+assert.equal(preview.scenes.logos.visible, false);
+restore();
+assert.equal(preview.scenes.logos.visible, true);
+window.location.hash = '#scenes';
+navigate();
+assert.equal(preview.scenes.logos.visible, false);
+assert.equal(preview.scenes.scorebug.visible, true);
+assert.equal(JSON.stringify(manager.getScenes()), layers);
+console.log('Theme gallery, off-air monitor and navigation passed');
 
 // Rendering the new layer list must not switch any layer on or off.
 const quickBar = {replaceChildren(...buttons) { this.buttons = buttons; }};
