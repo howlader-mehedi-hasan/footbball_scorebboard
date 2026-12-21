@@ -4,7 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Live Scoreboard OBS Overlay</title>
-    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="css/tailwind.css">
+    <link rel="stylesheet" href="css/fonts.css">
     <link rel="stylesheet" href="css/broadcast.css">
     <style>
         body {
@@ -56,6 +57,12 @@
         const syncClient = new ScoreboardSyncClient(stateManager);
         const renderer = new OverlayRenderer('overlay-container');
 
+        const viewport = document.getElementById('broadcast-viewport');
+        function fitOutput() {
+            viewport.style.setProperty('--canvas-zoom', OverlayRenderer.fit(innerWidth, innerHeight));
+        }
+        fitOutput();
+        window.addEventListener('resize', fitOutput);
         stateManager.loadFromStorage();
 
         function updateScreen() {

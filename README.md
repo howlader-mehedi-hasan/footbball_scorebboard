@@ -9,13 +9,13 @@ Designed and developed by **Howlader Mehedi Hasan** ([Portfolio](https://howlade
 ## 🌟 Key Capabilities
 
 ### 1. Three Core Interfaces
-- **Admin Dashboard (`admin.html`)**: Centralized tournament management, group-stage standings, automatic points table (GF, GA, GD, PTS), fixtures generator, team branding, rosters, and data backup/restore.
+- **Dashboard (`control.html#dashboard`)** shows the current match, teams, clock, statistics, events and active layers. The server indicator reports WebSocket status only.
 - **Live Match Control Room (`control.html`)**: High-efficiency operator console with big tactile buttons, drift-free match clock controls, event logger (Goals, Cards, Subs, VAR), live statistics, active graphics triggers, live OBS mini-preview, and non-destructive undo (`Ctrl+Z`).
 - **Scoreboard & OBS Display (`scoreboard.html`)**: Lightweight, clean, zero-lag broadcast display with transparent background, chroma-key toggle, smooth transitions, and multiple TV layout modes.
 
 ### 2. Dual Operating Modes
-- **Local Mode (Offline-First)**: Runs directly in your browser with zero server setup required. Uses native `BroadcastChannel` and `localStorage` for sub-millisecond sync between tabs and OBS Browser Source on the same machine.
-- **Connected Mode (Multi-Device / LAN)**: Powered by a lightweight Node.js HTTP + WebSocket server (`npm start`). Connect multiple iPads, smartphones, and operator laptops on the same Wi-Fi network to control live matches simultaneously.
+- **Local Mode (Offline-First)**: Runs directly in your browser with zero server setup required. Browser tabs in the same profile can sync locally. Use the HTTP server for OBS and the control room so they share a WebSocket connection.
+- **Connected Mode (Multi-Device / LAN)**: Powered by a lightweight Node.js HTTP + WebSocket server (`npm start`). Defaults to localhost. Enable remote access only on a trusted private network.
 
 ### 3. Drift-Free Timestamp-Anchored Clock
 - Built with an anchor-timestamp model (`startedAt`, `baseSeconds`, `isRunning`) that eliminates clock drift across browser throttling, minimized tabs, and CPU spikes during video streaming.
@@ -46,10 +46,10 @@ Run multiple OBS scenes simultaneously—each with its own dedicated URL (`score
 
 ```
 footbball_scorebboard/
-├── index.html              # Main Landing Portal connecting all interfaces
+├── index.html              # Opens the match dashboard
 ├── control.html            # Modular Live Broadcast Control Room
 ├── scoreboard.html         # Zero-flicker Multi-Scene OBS Browser Source (?scene=<id>)
-├── admin.html              # Tournament Management, Fixtures & Points Table
+├── studio/main.tsx         # React dashboard and navigation
 ├── css/
 │   ├── broadcast.css       # TV templates, transitions, score-pop & chroma modes
 │   └── control.css         # Studio control room theme
@@ -84,9 +84,9 @@ footbball_scorebboard/
 ### Option A: Local Mode (No Server Required, 100% Offline)
 1. Clone or download the repository.
 2. Double-click `index.html` to open the platform in Google Chrome or any modern browser.
-3. Click **"Open Control Panel"** (`control.html`) to operate the match.
-4. Click **"View Live Scoreboard"** (`scoreboard.html`) or paste into OBS.
-5. All updates sync instantly across tabs using the `BroadcastChannel` API.
+3. Click **Open live desk** (`control.html#desk`) to operate the match.
+4. Click **Open overlay** (`scoreboard.html`) or paste into OBS.
+5. Use Connected Mode for OBS. File URL storage and tab synchronization depend on the browser.
 
 ### Option B: Connected Mode (Multi-Device & Remote Control)
 1. Ensure Node.js (v18+) is installed.
@@ -100,7 +100,12 @@ footbball_scorebboard/
    ```
 4. Access from your browser:
    - **Local PC**: `http://localhost:8080`
-   - **Mobile / Tablet on same Wi-Fi**: `http://<YOUR_LAN_IP>:8080` (printed in terminal)
+   - For optional LAN access, set `SCOREPULSE_LAN_PASSWORD` before starting the server. Open the printed LAN address and sign in as `operator` with that password. Use a unique password on a trusted private network only. HTTP does not encrypt credentials or match data.
+   - Keep OBS and Control Room on `localhost` on the host computer. The server rejects cross-origin connections and limits each update to 32 MiB.
+
+The compiled dashboard is checked in. To edit it, use Node 22.12+ and run `npm ci` and `npm run build` after editing `studio/main.tsx`. Vite builds only `js/ui/studio.js`. The OBS page uses the existing renderer directly. Run `npm test` for regression checks.
+
+The app includes compiled Tailwind CSS and the Inter Latin variable font (OFL, see `fonts/Inter-LICENSE.txt`). Run `npm run build:css` after adding Tailwind classes. Building may require network access. Running the installed app does not.
 
 ---
 
@@ -127,14 +132,22 @@ You can force specific layout modes or chroma settings directly from the OBS sou
 
 ---
 
-## ⌨️ Live Operator Keyboard Shortcuts
+## Live desk
 
-When in the Control Room (`control.html`):
-- `Space`: Start / Pause Match Clock
-- `H`: Add +1 Home Score (`Shift+H`: -1)
-- `A`: Add +1 Away Score (`Shift+A`: -1)
-- `G`: Quick Log Goal Modal
-- `Ctrl + Z` / `Cmd + Z`: Undo Last Action
+Open `control.html#desk` and keep `scoreboard.html` in OBS. Refresh both pages after an upgrade between matches. Program renders the current app output locally. It cannot confirm what OBS is streaming.
+
+- Select a layer or prepare one event with Goal, Card, Substitution or VAR. Green buttons indicate preview visibility. Red dots show program visibility. A second event replaces the first draft.
+- **TAKE** (F8) publishes the pending layers and event together. **CUT** (F9) skips transitions. Escape cancels the dialog or discards the draft.
+- **OUT** (F10) dismisses the current event banner. To remove a persistent layer, deselect it and press TAKE. **Hide all** immediately hides all layers and clears the banner. Undo restores the previous state.
+- Clock, score corrections and stats act immediately. Use Space to run or pause, H/A to increase home/away scores and Shift+H/A to decrease. G opens the home goal dialog. Use Cmd/Ctrl+Z for undo. Changing the period resets the clock to the period start.
+- Use Settings for crests, manual clock entry and graphic offsets. Other studio pages still apply changes directly.
+
+### Packages and layers
+
+- Preview **Compact TV** or **Midnight TV** in Live Desk, then press TAKE or CUT. These packages reuse existing templates and palettes. **Per layer** restores the individual settings. A theme in the OBS URL takes precedence over the package palette.
+- **Banner** defaults to Manual OUT. A timed banner starts counting down on TAKE or CUT. In Graphics, **Hide after** controls each layer separately (0 for manual, up to 300 seconds). Reconnecting keeps the original deadline.
+- Bringing a layer on air replaces any visible layer at the same anchor and X/Y offsets unless either allows overlap. Higher priority draws in front. Check Preview for partial overlaps at different offsets.
+- The transparent 1920 × 1080 canvas scales uniformly to fit the source. Use a 16:9 OBS browser source to fill the frame.
 
 ---
 
@@ -148,6 +161,7 @@ Verifies:
 - Monotonic clock math and background tab throttle drift resilience (`tests/test-timer.js`)
 - Score adjustment, own-goal routing, undo stack, and state migrations (`tests/test-state.js`)
 - Round-robin fixtures and points table calculations (`tests/test-tournament.js`)
+- Package preview, layer conflicts, timed playout and canvas scaling (`tests/test-engine.js`)
 
 ---
 

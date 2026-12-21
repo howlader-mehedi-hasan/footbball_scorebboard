@@ -33,6 +33,7 @@
             this.container = typeof containerEl === 'string' ? document.getElementById(containerEl) : containerEl;
             this.options = options;
             this.activeGraphicTimer = null;
+            this.layers = new Map();
             this._mountedSignature = null;
             this._lastHomeScore = null;
             this._lastAwayScore = null;
@@ -40,12 +41,29 @@
             this._lastLogoCache = { home: null, away: null, center: null };
         }
 
+        static fit(width, height) {
+            return Math.min(width / 1920, height / 1080);
+        }
+
+        dispose() {
+            for (const layer of this.layers.values()) layer.dispose();
+            this.layers.clear();
+            this._resize?.disconnect();
+            clearInterval(this._clockWidgetTimer);
+            clearInterval(this._showcaseTimer);
+            clearTimeout(this.activeGraphicTimer);
+            this._clockWidgetTimer = this._showcaseTimer = this._lastShowcaseKey = null;
+        }
+
         render(state, timerFormat) {
             if (!this.container) return;
 
             // 1. Apply Theme CSS Variables & Chroma Key
-            this._applyThemeVars(state);
-            this._applyChromaKey(state.chromaKey);
+            this._applyThemeVars(state, this.options.isPreview ? this.container : null);
+            if (!this.options.isPreview) this._applyChromaKey(state.chromaKey);
+            const cut = state.cutId && state.cutId !== this._lastCut;
+            this._lastCut = state.cutId;
+            if (cut) this.container.classList.add('instant-switch');
 
             const isComposite = state.isComposite !== false && state.scenes && typeof state.scenes === 'object';
 
@@ -53,73 +71,84 @@
                 this._renderCompositeStage(state, timerFormat);
             } else {
                 this._renderSingleSceneStage(state, timerFormat);
+                this._patchContent(state.overlayMode || 'score_bug', state, timerFormat, false);
             }
 
-            // 4. Patch Dynamic Content Without Tearing Down DOM
-            this._patchContent(state.overlayMode || 'score_bug', state, timerFormat, isComposite);
-
-            // 5. Render / Update Active Event Popups (Goal, Card, Sub, Player Spotlight)
             this._renderActiveGraphic(state.activeGraphic, state);
+            if (cut) {
+                void this.container.offsetWidth;
+                this.container.classList.remove('instant-switch');
+            }
         }
 
         _renderCompositeStage(state, timerFormat) {
-            const scenes = state.scenes || {};
-            const isPreview = this.options.isPreview || this.container.id === 'live-mini-preview';
-            const sceneKeys = Object.keys(scenes);
-            const showLogos = state.showLogos !== false;
-            const showCenter = state.showCenterBadge !== false;
-            const showTimer = state.showTimer !== false;
-            const isStraight = Number(state.slantAngle) === 0;
-            const signature = `composite|${sceneKeys.join(',')}|${showLogos}|${showCenter}|${showTimer}|${isStraight}|${isPreview}`;
-
-            if (this._mountedSignature !== signature) {
-                let layersHTML = '';
-                sceneKeys.forEach(id => {
-                    const sc = scenes[id];
-                    const templateHTML = this._buildTemplateForScene(sc.template, state);
-                    layersHTML += `
-                        <div id="layer-${this._escape(sc.id)}" data-scene-id="${this._escape(sc.id)}" class="broadcast-layer layer-${this._escape(sc.template)} pos-${this._escape(sc.position || 'top_center')} tx-${this._escape(sc.transition || 'wipe-skew')} ${sc.visible !== false ? 'is-on-air' : 'is-off-air'}" style="--pos-x: ${sc.x || 0}px; --pos-y: ${sc.y || 0}px; --layer-scale: ${sc.scale || 1};">
-                            ${templateHTML}
-                        </div>
-                    `;
-                });
-
-                const stageHTML = `
-                    <div class="broadcast-stage" data-role="broadcast-stage">
-                        ${layersHTML}
-                        <div class="graphic-slot" data-role="graphic-slot"></div>
-                    </div>
-                `;
-
-                if (isPreview) {
-                    this.container.innerHTML = `<div class="preview-stage-scaler">${stageHTML}</div>`;
-                } else {
-                    this.container.innerHTML = stageHTML;
+            const first = this._mountedSignature !== 'composite';
+            if (first) {
+                this.dispose();
+                const html = '<div class="broadcast-stage" data-role="broadcast-stage"><div class="graphic-slot" data-role="graphic-slot"></div></div>';
+                this.container.innerHTML = this.options.isPreview
+                    ? `<div class="preview-stage-scaler safe-margins">${html}</div>` : html;
+                if (this.options.isPreview) {
+                    const box = this.container.parentElement;
+                    this._resize = new ResizeObserver(([entry]) => {
+                        const { width, height } = entry.contentRect;
+                        this.container.style.setProperty('--preview-zoom', String(OverlayRenderer.fit(width, height)));
+                    });
+                    this._resize.observe(box);
                 }
-
-                this._mountedSignature = signature;
+                this._mountedSignature = 'composite';
                 this._lastGraphicId = null;
-                this._lastLogoCache = { home: null, away: null, center: null };
             }
 
-            // Patch layer visibility, transition, X/Y positioning, and per-layer theme vars
-            const themes = state.themes || {};
-            sceneKeys.forEach(id => {
-                const sc = scenes[id];
-                const layerEl = this.container.querySelector(`#layer-${CSS.escape ? CSS.escape(sc.id) : sc.id}`);
-                if (layerEl) {
-                    const targetClass = `broadcast-layer layer-${sc.template} pos-${sc.position || 'top_center'} tx-${sc.transition || 'wipe-skew'} ${sc.visible !== false ? 'is-on-air' : 'is-off-air'}`;
-                    if (layerEl.className !== targetClass) {
-                        layerEl.className = targetClass;
-                    }
-                    layerEl.style.setProperty('--pos-x', `${sc.x || 0}px`);
-                    layerEl.style.setProperty('--pos-y', `${sc.y || 0}px`);
-                    layerEl.style.setProperty('--layer-scale', `${sc.scale || 1}`);
-                    if (sc.themeId && themes[sc.themeId]) {
-                        this._applyThemeVars({ ...state, ...themes[sc.themeId], ...(sc.overrides || {}) }, layerEl);
-                    }
+            const stage = this._q('[data-role="broadcast-stage"]');
+            for (const [id, layer] of this.layers) {
+                if (!Object.hasOwn(state.scenes, id)) {
+                    layer.dispose();
+                    layer.container.remove();
+                    this.layers.delete(id);
                 }
-            });
+            }
+            for (const [id, sc] of Object.entries(state.scenes)) {
+                let layer = this.layers.get(id);
+                if (!layer) {
+                    const el = document.createElement('div');
+                    el.id = 'layer-' + id;
+                    el.dataset.sceneId = id;
+                    stage.append(el);
+                    layer = new OverlayRenderer(el);
+                    this.layers.set(id, layer);
+                }
+                const el = layer.container;
+                const visible = sc.visible !== false;
+                const classes = `broadcast-layer layer-${sc.template} pos-${sc.position || 'top_center'} tx-${sc.transition || 'wipe-skew'}`;
+                el.style.zIndex = String(sc.priority ?? 10);
+                el.style.setProperty('--pos-x', (Number(sc.x) || 0) + 'px');
+                el.style.setProperty('--pos-y', (Number(sc.y) || 0) + 'px');
+                el.style.setProperty('--layer-scale', Number(sc.scale) || 1);
+                if (!visible) {
+                    if (layer.visible) layer.dispose();
+                    layer.visible = false;
+                    el.className = classes + ' is-off-air';
+                    continue;
+                }
+
+                const data = { ...state, ...state.themes?.[sc.themeId], ...sc.overrides };
+                const signature = [sc.template, data.showLogos, data.showCenterBadge, data.showTimer, Number(data.slantAngle) === 0].join('|');
+                if (signature !== layer._mountedSignature) {
+                    layer.dispose();
+                    el.innerHTML = layer._buildTemplateForScene(sc.template, data);
+                    layer._mountedSignature = signature;
+                    layer._lastLogoCache = {};
+                }
+                layer._applyThemeVars(data, el);
+                layer._patchContent(sc.template, data, timerFormat, true);
+                if (!first && !layer.visible) {
+                    el.className = classes + ' is-off-air';
+                    void el.offsetWidth;
+                }
+                el.className = classes + ' is-on-air';
+                layer.visible = true;
+            }
         }
 
         _renderSingleSceneStage(state, timerFormat) {
@@ -131,6 +160,7 @@
             const signature = `single|${mode}|${showLogos}|${showCenter}|${showTimer}|${isStraight}`;
 
             if (this._mountedSignature !== signature) {
+                this.dispose();
                 this._mountSkeleton(mode, state, timerFormat);
                 this._mountedSignature = signature;
                 this._lastGraphicId = null;
@@ -385,6 +415,7 @@
         _applyThemeVars(state, targetEl = null) {
             if (typeof document === 'undefined' || !document.documentElement) return;
             const root = targetEl || document.documentElement;
+            root.style.setProperty('--font-family', state.fontFamily || 'Inter, sans-serif');
             root.style.setProperty('--overlay-bg', state.bgColor || '#0044cc');
             root.style.setProperty('--overlay-box-bg', state.boxBgColor || '#00a8e8');
             root.style.setProperty('--overlay-row-bg', state.rowBgColor || '#0b0e14');
@@ -968,7 +999,7 @@
             slot.style.setProperty('--gfx-y', `${Number(state.graphicY) || 0}px`);
             slot.style.setProperty('--gfx-scale', `${state.graphicScale !== undefined ? Number(state.graphicScale) : 1}`);
 
-            if (!graphic || (graphic.expiresAt && Date.now() > graphic.expiresAt)) {
+            if (!graphic || (graphic.expiresAt && Date.now() >= graphic.expiresAt)) {
                 if (this._lastGraphicId !== null) {
                     if (this.activeGraphicTimer) clearTimeout(this.activeGraphicTimer);
                     this._lastGraphicId = null;
@@ -1050,22 +1081,6 @@
             if (this.activeGraphicTimer) {
                 clearTimeout(this.activeGraphicTimer);
                 this.activeGraphicTimer = null;
-            }
-            if (Number.isFinite(graphic.expiresAt)) {
-                const remaining = Math.max(500, graphic.expiresAt - Date.now());
-                this.activeGraphicTimer = setTimeout(() => {
-                    const banner = slot.querySelector ? slot.querySelector('.broadcast-event-banner') : null;
-                    if (banner && banner.classList) {
-                        banner.classList.add('is-leaving');
-                        setTimeout(() => {
-                            slot.innerHTML = '';
-                            this._lastGraphicId = null;
-                        }, 300);
-                    } else {
-                        slot.innerHTML = '';
-                        this._lastGraphicId = null;
-                    }
-                }, remaining);
             }
         }
 

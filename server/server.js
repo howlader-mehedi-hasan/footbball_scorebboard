@@ -16,7 +16,10 @@ try {
     console.warn('ws module not found. Run `npm install` for WebSocket support.');
 }
 
-const PORT = process.env.PORT || 8080;
+const PORT = Number(process.env.PORT || 8080);
+const LAN_PASSWORD = process.env.SCOREPULSE_LAN_PASSWORD;
+const MAX_BYTES = 32 * 1024 * 1024;
+const localIp = getLocalNetworkIp();
 const PUBLIC_DIR = path.resolve(__dirname, '..');
 const STATE_FILE = path.join(__dirname, 'server_state.json');
 
@@ -26,6 +29,8 @@ const MIME_TYPES = {
     '.css': 'text/css; charset=utf-8',
     '.js': 'application/javascript; charset=utf-8',
     '.json': 'application/json; charset=utf-8',
+    '.woff2': 'font/woff2',
+    '.avif': 'image/avif',
     '.png': 'image/png',
     '.jpg': 'image/jpeg',
     '.svg': 'image/svg+xml',
@@ -46,95 +51,85 @@ function loadPersistedServerData() {
             console.log('[Server] Loaded persisted state from disk.');
         }
     } catch (e) {
-        console.warn('[Server] Failed to read persisted state:', e.message);
+        throw new Error('Cannot load saved match. Restore the state file before starting.', { cause: e });
     }
 }
 
-function persistServerData() {
-    try {
-        fs.writeFileSync(STATE_FILE, JSON.stringify({ serverState, tournamentDB }, null, 2));
-    } catch (e) {
-        console.error('[Server] Failed to persist state to disk:', e.message);
-    }
+function persistServerData(nextState, nextDB) {
+    const tmp = STATE_FILE + '.tmp';
+    fs.writeFileSync(tmp, JSON.stringify({ serverState: nextState, tournamentDB: nextDB }), { mode: 0o600 });
+    fs.renameSync(tmp, STATE_FILE);
+    serverState = nextState;
+    tournamentDB = nextDB;
 }
 
 loadPersistedServerData();
 
-// HTTP Request Handler
-const server = http.createServer((req, res) => {
-    const urlObj = new URL(req.url, `http://${req.headers.host}`);
-    const pathname = urlObj.pathname;
+function allowed(req) {
+    const port = req.socket.localPort;
+    const host = req.headers.host;
+    if (req.headers.origin && req.headers.origin !== 'http://' + host) return false;
+    if (req.socket.remoteAddress === '127.0.0.1' &&
+        (host === 'localhost:' + port || host === '127.0.0.1:' + port)) return true;
+    return LAN_PASSWORD && host === localIp + ':' + port &&
+        req.headers.authorization === 'Basic ' + Buffer.from('operator:' + LAN_PASSWORD).toString('base64');
+}
 
-    // CORS Headers for API
-    res.setHeader('Access-Control-Allow-Origin', '*');
-    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
-    res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+function validObject(value) {
+    return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
 
-    if (req.method === 'OPTIONS') {
-        res.writeHead(204);
-        res.end();
-        return;
+const server = http.createServer(async (req, res) => {
+    if (!allowed(req)) {
+        if (LAN_PASSWORD) res.setHeader('WWW-Authenticate', 'Basic realm="ScorePulse"');
+        return res.writeHead(401).end();
     }
-
-    // --- REST API Endpoints ---
-    if (pathname === '/api/state') {
+    let pathname;
+    try {
+        pathname = decodeURIComponent(req.url.split('?')[0]);
+    } catch {
+        return res.writeHead(400).end();
+    }
+    if (pathname === '/api/state' || pathname === '/api/tournaments') {
+        const match = pathname === '/api/state';
         if (req.method === 'GET') {
-            res.writeHead(200, { 'Content-Type': 'application/json' });
-            res.end(JSON.stringify(serverState || {}));
-            return;
-        } else if (req.method === 'POST') {
-            let body = '';
-            req.on('data', chunk => { body += chunk; });
-            req.on('end', () => {
-                try {
-                    const parsed = JSON.parse(body);
-                    serverState = parsed;
-                    persistServerData();
-                    broadcastWebSocket({ type: 'SYNC_STATE', payload: serverState });
-                    res.writeHead(200, { 'Content-Type': 'application/json' });
-                    res.end(JSON.stringify({ success: true }));
-                } catch (err) {
-                    res.writeHead(400, { 'Content-Type': 'application/json' });
-                    res.end(JSON.stringify({ error: 'Invalid JSON' }));
-                }
-            });
-            return;
+            res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+            return res.end(JSON.stringify((match ? serverState : tournamentDB) || {}));
         }
-    }
-
-    if (pathname === '/api/tournaments') {
-        if (req.method === 'GET') {
-            res.writeHead(200, { 'Content-Type': 'application/json' });
-            res.end(JSON.stringify(tournamentDB || {}));
-            return;
-        } else if (req.method === 'POST') {
-            let body = '';
-            req.on('data', chunk => { body += chunk; });
-            req.on('end', () => {
-                try {
-                    tournamentDB = JSON.parse(body);
-                    persistServerData();
-                    res.writeHead(200, { 'Content-Type': 'application/json' });
-                    res.end(JSON.stringify({ success: true }));
-                } catch (err) {
-                    res.writeHead(400, { 'Content-Type': 'application/json' });
-                    res.end(JSON.stringify({ error: 'Invalid JSON' }));
-                }
-            });
-            return;
+        if (req.method !== 'POST') return res.writeHead(405).end();
+        let data;
+        try {
+            const chunks = [];
+            let size = 0;
+            for await (const chunk of req) {
+                size += chunk.length;
+                if (size > MAX_BYTES) return res.writeHead(413).end();
+                chunks.push(chunk);
+            }
+            data = JSON.parse(Buffer.concat(chunks).toString());
+            if (!validObject(data)) return res.writeHead(400).end();
+        } catch {
+            return res.writeHead(400).end();
         }
+        try {
+            persistServerData(match ? data : serverState, match ? tournamentDB : data);
+        } catch (error) {
+            console.error('Save failed:', error.message);
+            return res.writeHead(500).end();
+        }
+        if (match) broadcastWebSocket({ type: 'SYNC_STATE', payload: serverState });
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        return res.end(JSON.stringify({ success: true }));
     }
-
+    if (req.method !== 'GET' && req.method !== 'HEAD') return res.writeHead(405).end();
     if (pathname === '/health') {
         res.writeHead(200, { 'Content-Type': 'application/json' });
-        res.end(JSON.stringify({ status: 'ok', uptime: process.uptime() }));
-        return;
+        return res.end(JSON.stringify({ status: 'ok', uptime: process.uptime() }));
     }
-
-    // --- Static File Serving ---
-    let relativePath = pathname === '/' ? 'index.html' : pathname;
-    const safePath = path.normalize(decodeURIComponent(relativePath)).replace(/^(\.\.[\/\\])+/, '');
-    const filePath = path.join(PUBLIC_DIR, safePath);
+    const relativePath = pathname === '/' ? 'index.html' : pathname.slice(1);
+    const publicFile = /^(?:(?:index|control|scoreboard)\.html|css\/[\w-]+\.css|fonts\/[\w-]+\.woff2|js\/(?:core|ui|modules)\/[\w-]+\.js|(?:Logo|Sponsors)\/[\w .-]+\.(?:png|jpg|avif|svg))$/;
+    if (!publicFile.test(relativePath)) return res.writeHead(404).end();
+    const filePath = path.join(PUBLIC_DIR, relativePath);
 
     fs.stat(filePath, (err, stats) => {
         if (err || !stats.isFile()) {
@@ -157,11 +152,11 @@ const server = http.createServer((req, res) => {
 // WebSocket Server Hub
 let wss = null;
 if (WebSocket) {
-    wss = new WebSocket.Server({ noServer: true });
+    wss = new WebSocket.Server({ noServer: true, maxPayload: MAX_BYTES });
 
     server.on('upgrade', (request, socket, head) => {
-        const urlObj = new URL(request.url, `http://${request.headers.host}`);
-        if (urlObj.pathname === '/ws') {
+        if (!allowed(request)) return socket.destroy();
+        if (request.url === '/ws') {
             wss.handleUpgrade(request, socket, head, (ws) => {
                 wss.emit('connection', ws, request);
             });
@@ -171,6 +166,7 @@ if (WebSocket) {
     });
 
     wss.on('connection', (ws) => {
+        ws.on('error', err => console.warn('[WebSocket]', err.message));
         // Send initial state to new connection
         if (serverState) {
             ws.send(JSON.stringify({ type: 'SYNC_STATE', payload: serverState }));
@@ -179,9 +175,8 @@ if (WebSocket) {
         ws.on('message', (message) => {
             try {
                 const data = JSON.parse(message);
-                if (data.type === 'STATE_UPDATE' && data.payload) {
-                    serverState = data.payload;
-                    persistServerData();
+                if (data.type === 'STATE_UPDATE' && validObject(data.payload)) {
+                    persistServerData(data.payload, tournamentDB);
                     // Broadcast to ALL OTHER connected clients
                     wss.clients.forEach(client => {
                         if (client !== ws && client.readyState === WebSocket.OPEN) {
@@ -228,25 +223,9 @@ function getLocalNetworkIp() {
     return 'localhost';
 }
 
-server.listen(PORT, () => {
-    const localIp = getLocalNetworkIp();
-    console.log(`
-╔═══════════════════════════════════════════════════════════════════════════════╗
-║            ScorePulse Pro - Live Sports Broadcasting Platform Server          ║
-╚═══════════════════════════════════════════════════════════════════════════════╝
-  🚀 Local Access:         http://localhost:${PORT}
-  📱 Mobile / LAN Access:   http://${localIp}:${PORT}
-  📡 WebSocket Endpoint:   ws://${localIp}:${PORT}/ws
-  
-  Primary Portals:
-  • Match Control Room:    http://localhost:${PORT}/control.html
-  • OBS Scoreboard Overlay: http://localhost:${PORT}/scoreboard.html
-  • Tournament Dashboard:  http://localhost:${PORT}/admin.html
-═════════════════════════════════════════════════════════════════════════════════
-`);
-});
-
-process.on('SIGINT', () => {
-    persistServerData();
-    process.exit(0);
+server.listen(PORT, LAN_PASSWORD ? '0.0.0.0' : '127.0.0.1', () => {
+    const base = 'http://localhost:' + server.address().port;
+    console.log('Control Room: ' + base + '/control.html');
+    console.log('OBS Overlay: ' + base + '/scoreboard.html');
+    if (LAN_PASSWORD) console.log('Trusted LAN: http://' + localIp + ':' + server.address().port);
 });

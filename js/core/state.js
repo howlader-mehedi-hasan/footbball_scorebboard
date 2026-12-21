@@ -261,6 +261,7 @@
             // Match Events Timeline & On-Air Graphics
             events: [],
             activeGraphic: null,
+            packageId: 'individual',
             graphicX: 0,
             graphicY: 0,
             graphicScale: 1.0,
@@ -307,6 +308,7 @@
             this._broadcastChannel = null;
             this._syncClient = null;
             this._loadCustomThemesFromStorage();
+            this.state.themeOverrides = { ...this._customThemes };
             this._setupBroadcastChannel();
         }
 
@@ -336,7 +338,32 @@
             return () => this.subscribers.delete(callback);
         }
 
+        // All receivers expire the same absolute deadlines, without sending stale state back to OBS.
+        _scheduleExpiry() {
+            clearTimeout(this._expiryTimer);
+            const now = Date.now();
+            let next = Infinity;
+            const expired = item => {
+                if (!Number.isFinite(item?.expiresAt)) return false;
+                if (item.expiresAt <= now) return true;
+                next = Math.min(next, item.expiresAt);
+                return false;
+            };
+            if (expired(this.state.activeGraphic)) this.state.activeGraphic = null;
+            for (const scene of Object.values(this.state.scenes)) {
+                if (scene.visible && expired(scene)) {
+                    scene.visible = false;
+                    scene.expiresAt = null;
+                }
+            }
+            if (Number.isFinite(next)) {
+                this._expiryTimer = setTimeout(() => this.notify(false), Math.min(next - now, 2147483647));
+                this._expiryTimer.unref?.();
+            }
+        }
+
         notify(publish = true) {
+            this._scheduleExpiry();
             if (publish) {
                 this.saveToStorage();
                 this.broadcast();
@@ -392,6 +419,7 @@
         undo() {
             if (this.history.length === 0) return false;
             this.state = JSON.parse(this.history.pop());
+            if (this.state.themeOverrides) this._customThemes = { ...this.state.themeOverrides };
             this.timer.syncFrom(this.state.timer || { baseSeconds: this.state.timerSeconds, isRunning: this.state.timerRunning });
             this.notify(true);
             return true;
@@ -458,11 +486,16 @@
         }
 
         // --- Event Logging (with Automatic Roster & Stat Attribution) ---
-        addEvent(event) {
-            this._pushHistory();
+        // Preview and TAKE use the same scoring rules without publishing a draft.
+        projectEvent(event) {
             const team = event.team || 'home';
-            const roster = this._getRoster(team);
-
+            const roster = this._getRoster(team).map(player => ({ ...player }));
+            const next = {
+                homeScore: this.state.homeScore, awayScore: this.state.awayScore,
+                [team + 'Roster']: roster,
+                stats: structuredClone(this.state.stats),
+                events: [...this.state.events]
+            };
             let playerName = event.player || '';
             let playerNumber = event.playerNumber || '';
             if (event.playerId) {
@@ -501,18 +534,18 @@
                 timestamp: Date.now()
             };
 
-            this.state.events.unshift(newEvent);
+            next.events.unshift(newEvent);
 
             if ((event.type === 'goal' || event.type === 'penalty') && event.autoScore !== false) {
-                if (team === 'home') this.state.homeScore++;
-                else if (team === 'away') this.state.awayScore++;
+                if (team === 'home') next.homeScore++;
+                else if (team === 'away') next.awayScore++;
             } else if (event.type === 'owngoal' && event.autoScore !== false) {
-                if (team === 'home') this.state.awayScore++;
-                else if (team === 'away') this.state.homeScore++;
-            } else if (event.type === 'yellow_card' && this.state.stats && this.state.stats[team]) {
-                this.state.stats[team].yellowCards = (this.state.stats[team].yellowCards || 0) + 1;
-            } else if (event.type === 'red_card' && this.state.stats && this.state.stats[team]) {
-                this.state.stats[team].redCards = (this.state.stats[team].redCards || 0) + 1;
+                if (team === 'home') next.awayScore++;
+                else if (team === 'away') next.homeScore++;
+            } else if (event.type === 'yellow_card' && next.stats && next.stats[team]) {
+                next.stats[team].yellowCards = (next.stats[team].yellowCards || 0) + 1;
+            } else if (event.type === 'red_card' && next.stats && next.stats[team]) {
+                next.stats[team].redCards = (next.stats[team].redCards || 0) + 1;
             }
 
             if (['goal', 'penalty', 'owngoal', 'red_card', 'yellow_card', 'sub'].includes(event.type)) {
@@ -524,7 +557,7 @@
                     yellow_card: 'YELLOW CARD',
                     sub: 'SUBSTITUTION'
                 };
-                this.triggerGraphic({
+                next.activeGraphic = this.makeGraphic({
                     type: event.type,
                     title: titles[event.type] || 'MATCH EVENT',
                     team,
@@ -536,11 +569,16 @@
                     playerIn: playerInName,
                     playerOut: playerOutName,
                     minute: newEvent.minute
-                }, false);
+                });
             }
 
-            this.notify(true);
-            return newEvent;
+            return next;
+        }
+
+        addEvent(event) {
+            const patch = this.projectEvent(event);
+            this.update(patch);
+            return patch.events[0];
         }
 
         removeEvent(eventId) {
@@ -550,14 +588,17 @@
         }
 
         // --- Broadcast Graphics Popups ---
-        triggerGraphic(graphic, shouldNotify = true) {
-            const payload = {
+        makeGraphic(graphic) {
+            return {
                 ...graphic,
                 id: graphic.id || ('gfx_' + Date.now() + '_' + Math.random().toString(36).substr(2, 3)),
                 triggeredAt: Date.now(),
                 expiresAt: graphic.durationMs ? Date.now() + graphic.durationMs : null
             };
-            this.state.activeGraphic = payload;
+        }
+
+        triggerGraphic(graphic, shouldNotify = true) {
+            this.state.activeGraphic = this.makeGraphic(graphic);
             if (shouldNotify) {
                 this.notify(true);
             }
@@ -595,9 +636,32 @@
             return scenes[sceneId] || null;
         }
 
+        // Restrict replacements to the same slot. A deliberately offset graphic may coexist.
+        projectLayers(changes, preview = false, source = this.getScenes()) {
+            const scenes = { ...source };
+            for (const [id, visible] of changes) {
+                const layer = scenes[id];
+                if (!layer) continue;
+                if (visible) {
+                    for (const [otherId, other] of Object.entries(scenes)) {
+                        if (otherId === id || other.visible === false || layer.allowOverlap || other.allowOverlap) continue;
+                        if (other.position === layer.position && (other.x || 0) === (layer.x || 0)
+                            && (other.y || 0) === (layer.y || 0)) {
+                            scenes[otherId] = { ...other, visible: false, expiresAt: null };
+                        }
+                    }
+                }
+                const duration = Math.min(300, Math.max(0, Number(layer.durationSec) || 0));
+                scenes[id] = { ...layer, visible,
+                    expiresAt: visible && duration && !preview ? Date.now() + duration * 1000 : null };
+            }
+            return scenes;
+        }
+
         upsertScene(sceneId, patch, recordHistory = true) {
             const scenes = this._ensureScenes();
             if (recordHistory) this._pushHistory();
+            const isNew = !Object.hasOwn(scenes, sceneId);
             const existing = scenes[sceneId] || {
                 id: sceneId,
                 label: patch.label || sceneId,
@@ -619,8 +683,14 @@
                 scale: patch.scale !== undefined ? Number(patch.scale) : (existing.scale !== undefined ? Number(existing.scale) : 1.0),
                 overrides: { ...(existing.overrides || {}), ...(patch.overrides || {}) }
             };
+            const current = scenes[sceneId];
+            if ('priority' in patch) current.priority = Math.min(100, Math.max(0, Math.round(Number(patch.priority) || 0)));
+            if ('durationSec' in patch) current.durationSec = Math.min(300, Math.max(0, Math.round(Number(patch.durationSec) || 0)));
+            if (isNew || 'visible' in patch || 'durationSec' in patch) {
+                this.state.scenes = this.projectLayers([[sceneId, current.visible !== false]], false, scenes);
+            }
             this.notify(true);
-            return scenes[sceneId];
+            return this.state.scenes[sceneId];
         }
 
         toggleSceneVisibility(sceneId) {
@@ -643,13 +713,25 @@
          * Pure read-only composition for any OBS scene or preview.
          * Never mutates this.state or localStorage.
          */
-        resolveRenderState(sceneId = null, urlOverrides = {}) {
-            const base = this.getState();
-            const scenes = this._ensureScenes();
+        resolveRenderState(sceneId = null, urlOverrides = {}, draft = {}) {
+            const base = { ...this.state, ...draft };
+            const pack = Object.hasOwn(BroadcastThemes.PACKAGES, base.packageId)
+                ? BroadcastThemes.PACKAGES[base.packageId] : BroadcastThemes.PACKAGES.individual;
+            const scenes = {};
+            for (const [id, scene] of Object.entries(base.scenes)) {
+                scenes[id] = {
+                    ...scene,
+                    themeId: BroadcastThemes.resolveThemeKey(urlOverrides.theme || pack.themeId || scene.themeId),
+                    template: pack.templates?.[scene.template] || scene.template,
+                    transition: pack.transition || scene.transition,
+                    priority: Math.max(0, Math.min(100, Number(scene.priority ?? 10) || 0))
+                };
+            }
+            if (pack.graphicTransition) base.graphicTransition = pack.graphicTransition;
             const scene = sceneId ? scenes[sceneId] : null;
             const themes = this.getThemes();
 
-            const rawThemeKey = urlOverrides.theme || (scene ? scene.themeId : base.themePreset);
+            const rawThemeKey = urlOverrides.theme || (scene ? scene.themeId : pack.themeId || base.themePreset);
             const resolvedThemeKey = BroadcastThemes.resolveThemeKey(rawThemeKey);
             const themeObj = themes[resolvedThemeKey] || {};
 
@@ -674,7 +756,8 @@
                 }
                 : {
                     ...base,
-                    ...(urlOverrides.theme ? themeObj : {}),
+                    ...((urlOverrides.theme || pack.themeId) ? themeObj : {}),
+                    themePreset: resolvedThemeKey,
                     overlayMode: urlOverrides.layout || base.overlayMode,
                     sceneVisible: true,
                     sceneTransition: 'wipe-skew',
@@ -700,6 +783,7 @@
         }
 
         _persistCustomThemes() {
+            this.state.themeOverrides = { ...this._customThemes };
             if (typeof localStorage !== 'undefined') {
                 try {
                     localStorage.setItem(CUSTOM_THEMES_KEY, JSON.stringify(this._customThemes));
@@ -711,10 +795,12 @@
 
         getThemes() {
             const themes = BroadcastThemes.getFactoryThemes();
-            if (this._customThemes) {
-                Object.keys(this._customThemes).forEach(k => {
-                    themes[k] = { ...(themes[k] || {}), ...this._customThemes[k] };
-                });
+            for (const [id, patch] of Object.entries(this.state.themeOverrides || this._customThemes)) {
+                if (!Object.hasOwn(themes, id) && !/^custom_\d+$/.test(id)) continue;
+                themes[id] ||= {};
+                for (const key of Object.keys(BroadcastThemes.DEFAULT_THEMES.championship_tv)) {
+                    if (patch && Object.hasOwn(patch, key)) themes[id][key] = patch[key];
+                }
             }
             return themes;
         }
@@ -844,6 +930,7 @@
 
         mergeRemoteState(remoteState, notifySubscribers = true) {
             if (!remoteState) return;
+            if (remoteState.themeOverrides) this._customThemes = { ...remoteState.themeOverrides };
             Object.keys(remoteState).forEach(key => {
                 if (key === 'scenes' && remoteState.scenes) {
                     this.state.scenes = { ...getDefaultScenes(), ...remoteState.scenes };
@@ -865,6 +952,7 @@
             this.state.timerRunning = this.timer.isRunning;
 
             if (notifySubscribers) this.notify(false);
+            else this._scheduleExpiry();
         }
 
         broadcast() {

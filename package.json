@@ -6,7 +6,9 @@
   "scripts": {
     "start": "node server/server.js",
     "dev": "node --watch server/server.js",
-    "test": "node tests/test-timer.js && node tests/test-state.js && node tests/test-scenes.js && node tests/test-tournament.js"
+    "build:css": "npx --yes tailwindcss@3.4.19 --content './*.html,./js/core/*.js,./js/modules/*.js,./js/ui/control-*.js' -o css/tailwind.css --minify",
+    "test": "node tests/test-timer.js && node tests/test-state.js && node tests/test-scenes.js && node tests/test-tournament.js && node tests/test-control.js && node tests/test-desk.js && node tests/test-engine.js && node tests/test-server.js",
+    "build": "tsc --noEmit --strict --target es2022 --module esnext --moduleResolution bundler --jsx react-jsx studio/main.tsx && vite build"
   },
   "keywords": [
     "scoreboard",
@@ -20,5 +22,14 @@
   "license": "MIT",
   "dependencies": {
     "ws": "^8.18.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "lucide-react": "^1.94.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "typescript": "^5.9.3",
+    "vite": "^8.4.5"
   }
 }

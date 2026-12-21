@@ -21,6 +21,7 @@
 
     root.showToast = function (msg) {
         const el = document.createElement('div');
+        el.setAttribute('role','status');
         el.className = 'fixed bottom-5 left-1/2 transform -translate-x-1/2 bg-slate-800 text-white font-bold text-xs px-4 py-2.5 rounded-full border border-slate-700 shadow-2xl z-50 transition-opacity duration-300';
         el.textContent = msg;
         document.body.appendChild(el);
@@ -36,18 +37,8 @@
         workspaceView = mode === 'grid' ? 'grid' : 'list';
         const isGrid = workspaceView === 'grid';
 
-        if ($('btn-view-list')) $('btn-view-list').className = `px-2.5 py-1.5 rounded-lg text-xs font-bold ${!isGrid ? 'bg-blue-600 text-white' : 'text-slate-400 hover:text-white'}`;
-        if ($('btn-view-grid')) $('btn-view-grid').className = `px-2.5 py-1.5 rounded-lg text-xs font-bold ${isGrid ? 'bg-blue-600 text-white' : 'text-slate-400 hover:text-white'}`;
-
-        if ($('workspace-main')) {
-            $('workspace-main').className = 'w-full grid grid-cols-1 lg:grid-cols-12 gap-6';
-        }
-        if ($('workspace-left-col')) {
-            $('workspace-left-col').className = isGrid ? 'lg:col-span-12 space-y-6' : 'lg:col-span-8 space-y-6';
-        }
-
+        $('workspace-main')?.classList.toggle('expanded', isGrid);
         const panelLayout = {
-            'panel-desk': isGrid ? 'grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 items-start' : 'space-y-6',
             'panel-scenes': 'space-y-6',
             'panel-players': 'space-y-6',
             'panel-themes': isGrid ? 'grid grid-cols-1 lg:grid-cols-2 gap-4 items-start' : 'space-y-6'
@@ -64,79 +55,24 @@
         }
     };
 
-    root.toggleControlUiTheme = function () {
-        const isLight = document.body.classList.toggle('ui-light');
-        try { localStorage.setItem('CONTROL_UI_THEME', isLight ? 'light' : 'dark'); } catch (e) {}
-        const btn = $('btn-ui-theme-toggle');
-        if (btn) btn.textContent = isLight ? '🌙 Dark Theme' : '☀ White Theme';
-    };
-
-    root.switchStudioTab = function (tabId) {
-        ['desk', 'scenes', 'players', 'themes'].forEach(id => {
-            const btn = $(`tab-btn-${id}`);
-            const panel = $(`panel-${id}`);
-            if (btn) btn.classList.toggle('active', id === tabId);
-            if (panel) panel.classList.toggle('hidden', id !== tabId);
-        });
-    };
-
     function updateTimerUI(fmt) {
+        if ($('overview-clock')) $('overview-clock').textContent = fmt.display + ' ' + fmt.stoppageDisplay;
         if ($('live-timer-text')) $('live-timer-text').textContent = fmt.display;
         if ($('live-stoppage-text')) $('live-stoppage-text').textContent = fmt.stoppageDisplay;
         if ($('timer-minutes') && document.activeElement !== $('timer-minutes')) $('timer-minutes').value = fmt.minutesStr;
         if ($('timer-seconds') && document.activeElement !== $('timer-seconds')) $('timer-seconds').value = fmt.secondsStr;
 
-        const btn = $('btn-timer-toggle');
-        if (btn) {
-            if (fmt.isRunning) {
-                $('timer-toggle-icon').textContent = '❚❚';
-                $('timer-toggle-label').textContent = 'PAUSE';
-                btn.className = 'tactile-btn flex-1 md:flex-none px-6 py-3 rounded-xl font-black text-lg bg-amber-500 hover:bg-amber-400 text-black flex items-center justify-center space-x-2 min-w-[130px]';
-            } else {
-                $('timer-toggle-icon').textContent = '▶';
-                $('timer-toggle-label').textContent = 'START';
-                btn.className = 'tactile-btn flex-1 md:flex-none px-6 py-3 rounded-xl font-black text-lg bg-emerald-600 hover:bg-emerald-500 text-white flex items-center justify-center space-x-2 min-w-[130px]';
-            }
-        }
-
         // Fast in-place clock patch inside mini preview
-        document.querySelectorAll('#live-mini-preview .bug-time, #live-mini-preview [data-bind="timer"]').forEach(el => {
+        document.querySelectorAll('.preview-box .bug-time, .preview-box [data-bind="timer"]').forEach(el => {
             if (el.textContent !== fmt.display) el.textContent = fmt.display;
         });
-        document.querySelectorAll('#live-mini-preview .bug-stoppage, #live-mini-preview [data-bind="stoppage"]').forEach(el => {
+        document.querySelectorAll('.preview-box .bug-stoppage, .preview-box [data-bind="stoppage"]').forEach(el => {
             el.textContent = fmt.stoppageDisplay;
             el.style.display = fmt.stoppageDisplay ? 'inline-block' : 'none';
         });
     }
 
-    function renderEventsTimeline(events) {
-        const container = $('events-timeline-list');
-        if (!container) return;
-        if (!events || events.length === 0) {
-            container.innerHTML = '<div class="text-center text-xs text-slate-500 py-3">No match events logged yet.</div>';
-            return;
-        }
-        container.innerHTML = events.map(evt => {
-            const icon = (evt.type === 'goal' || evt.type === 'penalty') ? '⚽' : (evt.type === 'red_card' ? '🟥' : (evt.type === 'yellow_card' ? '🟨' : '🔄'));
-            const teamLabel = evt.team === 'home' ? stateManager.state.homeName : stateManager.state.awayName;
-            const detail = evt.playerIn ? `IN: ${evt.playerIn} / OUT: ${evt.playerOut}` : (evt.player || evt.description);
-            return `
-                <div class="flex items-center justify-between p-2 rounded bg-slate-900 border border-slate-800 text-xs">
-                    <div class="flex items-center space-x-2">
-                        <span>${icon}</span>
-                        <span class="font-mono font-bold text-amber-400">${evt.minute}'</span>
-                        <span class="font-bold text-slate-200">${teamLabel}:</span>
-                        <span class="text-slate-300">${detail}</span>
-                    </div>
-                    <button onclick="removeEvent('${evt.id}')" class="text-slate-500 hover:text-rose-400 p-1 text-xs">✕</button>
-                </div>
-            `;
-        }).join('');
-    }
-
     function refreshUI(state) {
-        if ($('homeScore-display')) $('homeScore-display').textContent = state.homeScore;
-        if ($('awayScore-display')) $('awayScore-display').textContent = state.awayScore;
         if ($('homeName-input') && document.activeElement !== $('homeName-input')) $('homeName-input').value = state.homeName;
         if ($('awayName-input') && document.activeElement !== $('awayName-input')) $('awayName-input').value = state.awayName;
         if ($('homeCode-input') && document.activeElement !== $('homeCode-input')) $('homeCode-input').value = state.homeCode || 'HOM';
@@ -230,6 +166,15 @@
         if ($('select-graphic-tx')) $('select-graphic-tx').value = state.graphicTransition || 'slide-down';
 
         const periodCfg = root.MatchTimer.PERIOD_CONFIG[state.timer.period] || { label: '1st Half' };
+        for (const side of ['home','away']) {
+            const label = state[side+'Name'];
+            const goalButton = $('goal-team-btn-'+side);
+            if (goalButton) goalButton.textContent = label;
+            for (const id of ['card-team-select','sub-team-select']) {
+                const option = $(id)?.querySelector('option[value="'+side+'"]');
+                if (option) option.textContent = label;
+            }
+        }
         if ($('match-period-badge')) $('match-period-badge').textContent = periodCfg.label;
 
         if (state.stats) {
@@ -242,7 +187,7 @@
             if ($('stat-fouls-display')) $('stat-fouls-display').textContent = `${state.stats.home.fouls} - ${state.stats.away.fouls}`;
         }
 
-        renderEventsTimeline(state.events || []);
+        if (root.liveDesk && !root.liveDesk.reconcile()) root.showToast('Match changed. Prepare the event again.');
         renderSponsorsManager(state.sponsors || []);
         renderShowcaseLogosManager(state.showcaseLogos || []);
         const scSize = Number(state.showcaseLogoSize) || 72;
@@ -274,16 +219,6 @@
         if ($('sponsorTitle-input') && document.activeElement !== $('sponsorTitle-input')) {
             $('sponsorTitle-input').value = state.sponsorTitle ?? 'THANK YOU TO OUR SPONSORS';
         }
-        const activeGfx = state.activeGraphic;
-        const activeGfxType = activeGfx ? activeGfx.type : null;
-        const isGoalActive = ['goal', 'penalty', 'owngoal'].includes(activeGfxType);
-        if ($('btn-gfx-goal-home')) $('btn-gfx-goal-home').classList.toggle('ring-2', isGoalActive && activeGfx.team === 'home');
-        if ($('btn-gfx-goal-away')) $('btn-gfx-goal-away').classList.toggle('ring-2', isGoalActive && activeGfx.team === 'away');
-        ['yellow_card', 'red_card', 'sub', 'var'].forEach(t => {
-            const btn = $(`btn-gfx-${t}`);
-            if (btn) btn.classList.toggle('ring-2', activeGfxType === t);
-        });
-
         if (root.ControlScenes) root.ControlScenes.render();
         if (root.ControlPlayers) root.ControlPlayers.render();
         if (root.ControlThemes) root.ControlThemes.render();
@@ -427,11 +362,6 @@
         stateManager.update({ stats });
     };
 
-    root.toggleStatsOverlay = () => {
-        const sc = stateManager.toggleSceneVisibility('stats');
-        if ($('btn-toggle-stats')) $('btn-toggle-stats').textContent = sc.visible ? 'Stats Scene: ON AIR' : 'Stats Scene: OFF AIR';
-    };
-
     root.copyActiveSceneUrl = () => {
         const activeId = stateManager.state.activeSceneId || 'scorebug';
         root.ControlScenes.copySceneUrl(activeId);
@@ -442,35 +372,39 @@
         root.ControlScenes.openSceneWindow(activeId);
     };
 
-    root.replayPreviewTransition = () => {
-        const stage = document.querySelector('#live-mini-preview [data-role="scene-stage"]');
-        if (!stage) return;
-        const activeId = stateManager.state.activeSceneId || 'scorebug';
-        const scene = stateManager.getScene(activeId);
-        const tx = (scene && scene.transition) || 'wipe-skew';
-        stage.className = `scene-stage tx-${tx} is-off-air`;
-        setTimeout(() => {
-            stage.className = `scene-stage tx-${tx} is-on-air`;
-        }, 120);
+    let replayTimer;
+    root.replayPreviewTransition = (sceneId = stateManager.state.activeSceneId || 'scorebug') => {
+        const scene = stateManager.getScene(sceneId);
+        if (!scene || !previewRenderer) return;
+        clearTimeout(replayTimer);
+        const render = (previewVisible) => {
+            const draft = previewVisible === undefined ? {} : {
+                scenes: stateManager.projectLayers([[sceneId, previewVisible]], true)
+            };
+            const output = stateManager.resolveRenderState(null, {}, draft);
+            previewRenderer.render(output, stateManager.timer.format());
+        };
+        const onAir = scene.visible !== false;
+        render(!onAir);
+        replayTimer = setTimeout(() => render(), onAir ? 800 : 2400);
+        root.showToast('Preview only · ' + scene.label);
     };
 
-    function _dismissIfActive(types, msg) {
-        const active = stateManager.state.activeGraphic;
-        if (active && types.includes(active.type)) {
-            stateManager.clearGraphic();
-            root.showToast(msg);
-            return true;
-        }
-        return false;
+    let previousFocus;
+    function openModal(id) {
+        previousFocus = document.activeElement;
+        $('studio').inert = $('workspace-main').inert = true;
+        $(id).classList.remove('hidden');
+        $(id).querySelector('select').focus();
     }
 
     // --- Event Modals (with Roster Picker) ---
     root.openGoalModal = (team = 'home') => {
-        if (_dismissIfActive(['goal', 'penalty', 'owngoal'], 'Dismissed goal banner')) return;
+        $('goal-type-select').value = 'goal';
         root.setGoalModalTeam(team);
         $('goal-player-name').value = '';
         $('goal-assist-name').value = '';
-        $('goal-modal').classList.remove('hidden');
+        openModal('goal-modal');
     };
 
     root.setGoalModalTeam = (team) => {
@@ -488,7 +422,7 @@
         const team = $('modal-goal-team').value;
         const playerId = $('goal-player-select')?.value || '';
         const manualName = $('goal-player-name').value.trim();
-        stateManager.addEvent({
+        root.liveDesk.cue({
             type: $('goal-type-select').value,
             team,
             playerId: playerId || undefined,
@@ -497,19 +431,17 @@
             minute: Math.floor(stateManager.timer.getCurrentSeconds() / 60)
         });
         root.closeModal('goal-modal');
-        root.showToast('Goal recorded & broadcast triggered!');
     };
 
     root.openCardModal = (cardType) => {
         const targetType = cardType === 'red' ? 'red_card' : 'yellow_card';
-        if (_dismissIfActive([targetType], 'Dismissed card banner')) return;
         $('modal-card-type').value = targetType;
-        $('card-modal-title').innerHTML = cardType === 'red' ? '<span>🟥</span><span>LOG RED CARD</span>' : '<span>🟨</span><span>LOG YELLOW CARD</span>';
+        $('card-modal-title').textContent = cardType === 'red' ? 'Prepare red card' : 'Prepare yellow card';
         $('card-modal-title').className = cardType === 'red' ? 'text-xl font-black text-rose-500 mb-4 flex items-center gap-2' : 'text-xl font-black text-amber-400 mb-4 flex items-center gap-2';
         $('card-player-name').value = '';
         $('card-reason').value = '';
         if (root.ControlPlayers) root.ControlPlayers.populateModalSelects($('card-team-select').value, 'card-player-select');
-        $('card-modal').classList.remove('hidden');
+        openModal('card-modal');
     };
 
     root.refreshCardPlayerSelect = () => {
@@ -520,7 +452,7 @@
         const team = $('card-team-select').value;
         const playerId = $('card-player-select')?.value || '';
         const manualName = $('card-player-name').value.trim();
-        stateManager.addEvent({
+        root.liveDesk.cue({
             type: $('modal-card-type').value,
             team,
             playerId: playerId || undefined,
@@ -529,15 +461,13 @@
             minute: Math.floor(stateManager.timer.getCurrentSeconds() / 60)
         });
         root.closeModal('card-modal');
-        root.showToast('Card recorded & broadcast triggered!');
     };
 
     root.openSubstitutionModal = () => {
-        if (_dismissIfActive(['sub'], 'Dismissed substitution banner')) return;
         $('sub-player-in').value = '';
         $('sub-player-out').value = '';
         root.refreshSubPlayerSelects();
-        $('sub-modal').classList.remove('hidden');
+        openModal('sub-modal');
     };
 
     root.refreshSubPlayerSelects = () => {
@@ -550,7 +480,10 @@
 
     root.submitSubModal = () => {
         const team = $('sub-team-select').value;
-        stateManager.addEvent({
+        const incoming = $('sub-in-select').value || $('sub-player-in').value.trim();
+        const outgoing = $('sub-out-select').value || $('sub-player-out').value.trim();
+        if (!incoming || !outgoing || incoming === outgoing) return root.showToast('Choose two different players.');
+        root.liveDesk.cue({
             type: 'sub',
             team,
             playerInId: $('sub-in-select')?.value || undefined,
@@ -560,18 +493,16 @@
             minute: Math.floor(stateManager.timer.getCurrentSeconds() / 60)
         });
         root.closeModal('sub-modal');
-        root.showToast('Substitution recorded!');
     };
 
     root.triggerQuickGraphic = (type) => {
         if (type === 'var') {
-            if (_dismissIfActive(['var'], 'Dismissed VAR banner')) return;
-            stateManager.triggerGraphic({
+            root.liveDesk.cue({
                 type: 'var',
                 title: 'VAR CHECK',
                 detail: 'Decision Under Official Review'
             });
-            root.showToast('Triggered VAR Graphic on OBS');
+
         }
     };
 
@@ -832,10 +763,15 @@
 
     root.clearActiveGraphic = () => { stateManager.clearGraphic(); root.showToast('Cleared active graphic'); };
     root.removeEvent = (id) => stateManager.removeEvent(id);
-    root.closeModal = (id) => $(id).classList.add('hidden');
+    root.closeModal = (id) => {
+        $(id).classList.add('hidden');
+        $('studio').inert = $('workspace-main').inert = false;
+        previousFocus?.focus();
+    };
 
     root.confirmResetMatch = () => {
         if (confirm('Reset all scores, events, and timer for this match?')) {
+            root.liveDesk.clear();
             stateManager.resetMatch();
             root.showToast('Match reset to 0-0');
         }
@@ -855,19 +791,41 @@
 
     // Keyboard shortcuts
     window.addEventListener('keydown', (e) => {
-        if (['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) return;
+        if (e.key === 'Escape') {
+            const modal = document.querySelector('[id$="-modal"]:not(.hidden)');
+            if (modal) return root.closeModal(modal.id);
+            if (root.location?.hash === '#desk') root.liveDesk.clear();
+            return;
+        }
+        if (e.defaultPrevented || e.isComposing || e.altKey || e.target.isContentEditable ||
+            ['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName) ||
+            document.querySelector('[id$="-modal"]:not(.hidden)')) return;
+        if (e.ctrlKey || e.metaKey) {
+            if (!e.repeat && !e.shiftKey && e.key.toLowerCase() === 'z') {
+                e.preventDefault();
+                root.undoLastAction();
+            }
+            return;
+        }
+        if (root.location && root.location.hash !== '#desk') return;
+        if (e.code === 'Space' && e.target.closest('button, a, [role="button"]')) return;
+        if (e.repeat) {
+            if (e.code === 'Space') e.preventDefault();
+            return;
+        }
         if (e.code === 'Space') { e.preventDefault(); root.toggleTimer(); }
+        else if (e.key === 'F8') { e.preventDefault(); root.liveDesk.take(); }
+        else if (e.key === 'F9') { e.preventDefault(); root.liveDesk.take(true); }
+        else if (e.key === 'F10') { e.preventDefault(); root.liveDesk.out(); }
         else if (e.key === 'h' || e.key === 'H') root.handleScoreChange('home', e.shiftKey ? -1 : 1);
         else if (e.key === 'a' || e.key === 'A') root.handleScoreChange('away', e.shiftKey ? -1 : 1);
         else if (e.key === 'g' || e.key === 'G') root.openGoalModal('home');
-        else if ((e.ctrlKey || e.metaKey) && (e.key === 'z' || e.key === 'Z')) { e.preventDefault(); root.undoLastAction(); }
     });
 
     window.onload = function () {
         try {
             if (localStorage.getItem('CONTROL_UI_THEME') === 'light') {
                 document.body.classList.add('ui-light');
-                if ($('btn-ui-theme-toggle')) $('btn-ui-theme-toggle').textContent = '🌙 Dark Theme';
             }
         } catch (e) {}
         stateManager.loadFromStorage();
@@ -875,22 +833,6 @@
 
         stateManager.timer.onTick = (fmt) => updateTimerUI(fmt);
         stateManager.subscribe((st) => refreshUI(st));
-
-        syncClient.onStatusChange((status) => {
-            const pill = $('sync-pill');
-            const label = $('sync-status-text');
-            if (!pill || !label) return;
-            if (status === 'connected') {
-                pill.className = 'flex items-center space-x-2 px-3 py-1.5 rounded-full text-xs font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/30';
-                label.textContent = 'Server Connected (WS)';
-            } else if (status === 'local') {
-                pill.className = 'flex items-center space-x-2 px-3 py-1.5 rounded-full text-xs font-bold bg-blue-500/10 text-blue-400 border border-blue-500/30';
-                label.textContent = 'Local Broadcast (Offline)';
-            } else {
-                pill.className = 'flex items-center space-x-2 px-3 py-1.5 rounded-full text-xs font-bold bg-amber-500/10 text-amber-400 border border-amber-500/30';
-                label.textContent = 'Reconnecting...';
-            }
-        });
 
         refreshUI(stateManager.getState());
         updateTimerUI(stateManager.timer.format());

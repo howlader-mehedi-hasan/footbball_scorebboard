@@ -135,27 +135,6 @@
             if (typeof root.showToast === 'function') root.showToast(`Reset position for "${sceneId}"`);
         },
 
-        testAnimation(sceneId) {
-            const scene = root.stateManager.getScene(sceneId);
-            if (!scene) return;
-            const wasVisible = scene.visible !== false;
-
-            if (wasVisible) {
-                // Test closing animation then re-open
-                root.stateManager.upsertScene(sceneId, { visible: false });
-                setTimeout(() => {
-                    root.stateManager.upsertScene(sceneId, { visible: true });
-                }, 800);
-            } else {
-                // Test opening animation then close
-                root.stateManager.upsertScene(sceneId, { visible: true });
-                setTimeout(() => {
-                    root.stateManager.upsertScene(sceneId, { visible: false });
-                }, 2400);
-            }
-            if (typeof root.showToast === 'function') root.showToast(`Testing In/Out transition: ${scene.transition || 'wipe-skew'}`);
-        },
-
         addCustomScene() {
             const nameEl = document.getElementById('new-scene-name');
             const tplEl = document.getElementById('new-scene-template');
@@ -168,6 +147,7 @@
                 return;
             }
             const id = rawLabel.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '') || ('scene_' + Date.now());
+            if (id in root.stateManager.getScenes()) return root.showToast('Choose a unique section name');
             root.stateManager.upsertScene(id, {
                 label: rawLabel,
                 template: tplEl?.value || 'score_bug',
@@ -177,7 +157,7 @@
                 x: 0,
                 y: 0,
                 scale: 1.0,
-                visible: true
+                visible: false
             });
             if (nameEl) nameEl.value = '';
             if (typeof root.showToast === 'function') root.showToast(`Created section "${rawLabel}"`);
@@ -218,21 +198,19 @@
 
             // Quick ON-AIR Strip in Match Desk / Preview Header
             if (quickBar) {
-                quickBar.innerHTML = Object.values(scenes).map(s => {
-                    const isOn = s.visible !== false;
-                    return `
-                        <button type="button" onclick="ControlScenes.toggleOnAir('${s.id}')" class="tactile-btn flex items-center space-x-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold border transition ${isOn ? 'bg-red-600/90 text-white border-red-500 shadow-sm shadow-red-500/30' : 'bg-slate-800 text-slate-400 border-slate-700 hover:text-white'}">
-                            <span class="w-2 h-2 rounded-full ${isOn ? 'bg-white animate-pulse' : 'bg-slate-500'}"></span>
-                            <span class="truncate max-w-[85px]">${s.label}</span>
-                            <span class="text-[9px] uppercase font-mono font-black ${isOn ? 'text-red-200' : 'text-slate-400'}">${isOn ? 'ON' : 'OFF'}</span>
-                        </button>
-                    `;
-                }).join('');
+                quickBar.replaceChildren(...Object.values(scenes).map(scene => {
+                    const button = document.createElement('button');
+                    button.type = 'button';
+                    button.textContent = scene.label;
+                    button.setAttribute('aria-pressed', String(scene.visible !== false));
+                    button.onclick = () => this.toggleOnAir(scene.id);
+                    return button;
+                }));
             }
 
             if (!container) return;
             // Never rebuild DOM while dragging a range slider or typing in a number input
-            if (container.contains(document.activeElement) && document.activeElement.tagName === 'INPUT') {
+            if (container.contains(document.activeElement) && document.activeElement.tagName === 'INPUT' && !document.activeElement.closest('.layer-options')) {
                 return;
             }
 
@@ -248,17 +226,27 @@
                 const currentTx = s.transition || 'wipe-skew';
                 const currentTheme = s.themeId || 'championship_tv';
 
+                const timing = `
+                    <div class="layer-options">
+                        <label>Priority
+                            <input type="number" min="0" max="100" value="${Number(s.priority ?? 10)}" onchange="ControlScenes.updateSceneProp('${s.id}', 'priority', this.value)">
+                        </label>
+                        <label>Hide after (s)
+                            <input type="number" min="0" max="300" title="0 keeps this layer on" value="${Number(s.durationSec || 0)}" onchange="ControlScenes.updateSceneProp('${s.id}', 'durationSec', this.value)">
+                        </label>
+                        <label><input type="checkbox" ${s.allowOverlap ? 'checked' : ''} onchange="ControlScenes.updateSceneProp('${s.id}', 'allowOverlap', this.checked)"> Allow overlap</label>
+                    </div>`;
                 if (isGrid) {
                     return `
-                        <div class="bg-slate-950/80 border ${isOn ? 'border-emerald-500/50' : 'border-slate-800'} rounded-xl p-3.5 shadow-lg space-y-2.5 flex flex-col justify-between">
+                        <div class="bg-slate-950/80 border ${isOn ? 'border-red-500/50' : 'border-slate-800'} rounded-xl p-3.5 shadow-lg space-y-2.5 flex flex-col justify-between">
                             <div class="flex items-start justify-between gap-2 pb-2 border-b border-slate-800">
                                 <div class="min-w-0">
                                     <h4 class="font-black text-xs text-white truncate">${s.label}</h4>
-                                    <span class="text-[10px] font-bold ${isOn ? 'text-emerald-400' : 'text-slate-500'}">${isOn ? '● ON AIR' : '○ OFF AIR'}</span>
+                                    <span class="text-[10px] font-bold ${isOn ? 'text-red-400' : 'text-slate-500'}">${isOn ? '● ON AIR' : '○ OFF AIR'}</span>
                                 </div>
                                 <div class="flex items-center gap-1 flex-shrink-0">
-                                    <button type="button" onclick="ControlScenes.toggleOnAir('${s.id}')" class="tactile-btn px-2 py-1 rounded-lg font-black text-[10px] uppercase ${isOn ? 'bg-emerald-600 text-white' : 'bg-slate-800 text-slate-300 border border-slate-700'}">${isOn ? 'ON' : 'OFF'}</button>
-                                    <button type="button" onclick="ControlScenes.testAnimation('${s.id}')" class="px-2 py-1 rounded-lg bg-indigo-600/20 text-indigo-400 border border-indigo-500/30 text-[10px] font-bold" title="Test In/Out">▶</button>
+                                    <button type="button" onclick="ControlScenes.toggleOnAir('${s.id}')" class="tactile-btn px-2 py-1 rounded-lg font-black text-[10px] uppercase ${isOn ? 'bg-red-600 text-white' : 'bg-slate-800 text-slate-300 border border-slate-700'}">${isOn ? 'ON' : 'OFF'}</button>
+                                    <button type="button" onclick="replayPreviewTransition('${s.id}')" class="px-2 py-1 rounded-lg bg-indigo-600/20 text-indigo-400 border border-indigo-500/30 text-[10px] font-bold" title="Preview In/Out">▶</button>
                                     ${s.id !== 'scorebug' ? `<button type="button" onclick="ControlScenes.deleteScene('${s.id}')" class="px-1.5 py-1 rounded-lg bg-slate-800 text-rose-400 text-[10px]">✕</button>` : ''}
                                 </div>
                             </div>
@@ -273,6 +261,7 @@
                                     ${Object.keys(themes).map(k => `<option value="${k}" ${k === currentTheme ? 'selected' : ''}>${themes[k].name}</option>`).join('')}
                                 </select>
                             </div>
+                            ${timing}
                             <div class="grid grid-cols-3 gap-1.5 pt-1 border-t border-slate-800/80 text-[10px]">
                                 <div>
                                     <div class="flex justify-between text-slate-400"><span>X</span><span id="label-x-${s.id}" class="font-mono text-amber-400">${currentX}</span></div>
@@ -292,13 +281,13 @@
                 }
 
                 return `
-                    <div class="bg-slate-900 border ${isOn ? 'border-emerald-500/50 shadow-emerald-500/10' : 'border-slate-800'} rounded-2xl p-5 shadow-xl space-y-4 transition">
+                    <div class="bg-slate-900 border ${isOn ? 'border-red-500/50 shadow-red-500/10' : 'border-slate-800'} rounded-2xl p-5 shadow-xl space-y-4 transition">
                         <!-- Top Row: Section Title, Status Badge & View ON/OFF Button -->
                         <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-800">
                             <div>
                                 <div class="flex items-center space-x-2">
                                     <h4 class="font-black text-base text-white">${s.label}</h4>
-                                    <span class="text-[10px] uppercase font-mono px-2 py-0.5 rounded-full font-bold ${isOn ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30' : 'bg-slate-800 text-slate-400 border border-slate-700'}">
+                                    <span class="text-[10px] uppercase font-mono px-2 py-0.5 rounded-full font-bold ${isOn ? 'bg-red-500/20 text-red-400 border border-red-500/30' : 'bg-slate-800 text-slate-400 border border-slate-700'}">
                                         ${isOn ? '● ON AIR' : '○ OFF AIR'}
                                     </span>
                                 </div>
@@ -306,11 +295,11 @@
                             </div>
 
                             <div class="flex items-center space-x-2">
-                                <button type="button" onclick="ControlScenes.toggleOnAir('${s.id}')" class="tactile-btn px-4 py-2 rounded-xl font-black text-xs uppercase flex items-center space-x-1.5 ${isOn ? 'bg-emerald-600 hover:bg-emerald-500 text-white shadow-lg shadow-emerald-600/30' : 'bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700'}">
-                                    <span>${isOn ? '👁 VIEW: ON' : '✕ VIEW: OFF'}</span>
+                                <button type="button" onclick="ControlScenes.toggleOnAir('${s.id}')" class="tactile-btn px-4 py-2 rounded-xl font-black text-xs uppercase flex items-center space-x-1.5 ${isOn ? 'bg-red-600 hover:bg-red-500 text-white shadow-lg shadow-red-600/30' : 'bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700'}">
+                                    <span>${isOn ? 'On air' : 'Off air'}</span>
                                 </button>
-                                <button type="button" onclick="ControlScenes.testAnimation('${s.id}')" class="tactile-btn px-3 py-2 rounded-xl bg-indigo-600/20 hover:bg-indigo-600/30 text-indigo-400 border border-indigo-500/30 text-xs font-bold" title="Test Opening and Closing Animation">
-                                    ▶ Test In/Out
+                                <button type="button" onclick="replayPreviewTransition('${s.id}')" class="tactile-btn px-3 py-2 rounded-xl bg-indigo-600/20 hover:bg-indigo-600/30 text-indigo-400 border border-indigo-500/30 text-xs font-bold" title="Test Opening and Closing Animation">
+                                    ▶ Preview In/Out
                                 </button>
                                 ${s.id !== 'scorebug' ? `<button type="button" onclick="ControlScenes.deleteScene('${s.id}')" class="px-2.5 py-2 rounded-xl bg-slate-800 hover:bg-rose-900/40 text-rose-400 text-xs font-bold border border-slate-700" title="Delete section">✕</button>` : ''}
                             </div>
@@ -338,6 +327,7 @@
                             </div>
                         </div>
 
+                        ${timing}
                         <!-- Bottom Section: Separated X, Y Positioning Control Center -->
                         <div class="bg-slate-950/70 border border-slate-800/80 rounded-xl p-3.5 space-y-3">
                             <div class="flex items-center justify-between text-xs font-bold text-slate-300">
