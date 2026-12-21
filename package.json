@@ -5,6 +5,7 @@
   "main": "server/server.js",
   "scripts": {
     "start": "node server/server.js",
+    "dev": "node --watch server/server.js",
     "test": "node tests/test-timer.js && node tests/test-state.js && node tests/test-scenes.js && node tests/test-tournament.js"
   },
   "keywords": [
