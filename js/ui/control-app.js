@@ -187,7 +187,6 @@
             if ($('stat-fouls-display')) $('stat-fouls-display').textContent = `${state.stats.home.fouls} - ${state.stats.away.fouls}`;
         }
 
-        if (root.liveDesk && !root.liveDesk.reconcile()) root.showToast('Match changed. Prepare the event again.');
         renderSponsorsManager(state.sponsors || []);
         renderShowcaseLogosManager(state.showcaseLogos || []);
         const scSize = Number(state.showcaseLogoSize) || 72;
@@ -377,7 +376,7 @@
         if (title) title.textContent = editing ? 'Preview · ' + scene.label : 'Overlay preview';
         let draft = {};
         if (editing) {
-            draft = {packageId: 'individual', activeGraphic: null,
+            draft = {activeGraphic: null,
                 scenes: {[scene.id]: {...scene, visible: visible ?? true}}};
         } else if (visible !== undefined) {
             draft.scenes = stateManager.projectLayers([[sceneId, visible]], true);
@@ -434,21 +433,21 @@
         const team = $('modal-goal-team').value;
         const playerId = $('goal-player-select')?.value || '';
         const manualName = $('goal-player-name').value.trim();
-        root.liveDesk.cue({
+        if (!root.liveDesk.publish({
             type: $('goal-type-select').value,
             team,
             playerId: playerId || undefined,
             player: manualName || (playerId ? '' : 'Player'),
             assist: $('goal-assist-name').value.trim(),
             minute: Math.floor(stateManager.timer.getCurrentSeconds() / 60)
-        });
+        })) return root.showToast('Roster changed. Select the player again.');
         root.closeModal('goal-modal');
     };
 
     root.openCardModal = (cardType) => {
         const targetType = cardType === 'red' ? 'red_card' : 'yellow_card';
         $('modal-card-type').value = targetType;
-        $('card-modal-title').textContent = cardType === 'red' ? 'Prepare red card' : 'Prepare yellow card';
+        $('card-modal-title').textContent = cardType === 'red' ? 'Record red card' : 'Record yellow card';
         $('card-modal-title').className = cardType === 'red' ? 'text-xl font-black text-rose-500 mb-4 flex items-center gap-2' : 'text-xl font-black text-amber-400 mb-4 flex items-center gap-2';
         $('card-player-name').value = '';
         $('card-reason').value = '';
@@ -464,14 +463,14 @@
         const team = $('card-team-select').value;
         const playerId = $('card-player-select')?.value || '';
         const manualName = $('card-player-name').value.trim();
-        root.liveDesk.cue({
+        if (!root.liveDesk.publish({
             type: $('modal-card-type').value,
             team,
             playerId: playerId || undefined,
             player: manualName || (playerId ? '' : 'Player'),
             description: $('card-reason').value.trim(),
             minute: Math.floor(stateManager.timer.getCurrentSeconds() / 60)
-        });
+        })) return root.showToast('Roster changed. Select the player again.');
         root.closeModal('card-modal');
     };
 
@@ -495,7 +494,7 @@
         const incoming = $('sub-in-select').value || $('sub-player-in').value.trim();
         const outgoing = $('sub-out-select').value || $('sub-player-out').value.trim();
         if (!incoming || !outgoing || incoming === outgoing) return root.showToast('Choose two different players.');
-        root.liveDesk.cue({
+        if (!root.liveDesk.publish({
             type: 'sub',
             team,
             playerInId: $('sub-in-select')?.value || undefined,
@@ -503,13 +502,13 @@
             playerIn: $('sub-player-in').value.trim(),
             playerOut: $('sub-player-out').value.trim(),
             minute: Math.floor(stateManager.timer.getCurrentSeconds() / 60)
-        });
+        })) return root.showToast('Roster changed. Select the player again.');
         root.closeModal('sub-modal');
     };
 
     root.triggerQuickGraphic = (type) => {
         if (type === 'var') {
-            root.liveDesk.cue({
+            root.liveDesk.publish({
                 type: 'var',
                 title: 'VAR CHECK',
                 detail: 'Decision Under Official Review'
@@ -783,7 +782,6 @@
 
     root.confirmResetMatch = () => {
         if (confirm('Reset all scores, events, and timer for this match?')) {
-            root.liveDesk.clear();
             stateManager.resetMatch();
             root.showToast('Match reset to 0-0');
         }
@@ -806,7 +804,6 @@
         if (e.key === 'Escape') {
             const modal = document.querySelector('[id$="-modal"]:not(.hidden)');
             if (modal) return root.closeModal(modal.id);
-            if (root.location?.hash === '#desk') root.liveDesk.clear();
             return;
         }
         if (e.defaultPrevented || e.isComposing || e.altKey || e.target.isContentEditable ||
@@ -826,8 +823,6 @@
             return;
         }
         if (e.code === 'Space') { e.preventDefault(); root.toggleTimer(); }
-        else if (e.key === 'F8') { e.preventDefault(); root.liveDesk.take(); }
-        else if (e.key === 'F9') { e.preventDefault(); root.liveDesk.take(true); }
         else if (e.key === 'F10') { e.preventDefault(); root.liveDesk.out(); }
         else if (e.key === 'h' || e.key === 'H') root.handleScoreChange('home', e.shiftKey ? -1 : 1);
         else if (e.key === 'a' || e.key === 'A') root.handleScoreChange('away', e.shiftKey ? -1 : 1);

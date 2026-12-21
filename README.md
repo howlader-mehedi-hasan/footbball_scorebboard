@@ -15,7 +15,7 @@ Designed and developed by **Howlader Mehedi Hasan** ([Portfolio](https://howlade
 
 ### 2. Dual Operating Modes
 - **Local Mode (Offline-First)**: Runs directly in your browser with zero server setup required. Browser tabs in the same profile can sync locally. Use the HTTP server for OBS and the control room so they share a WebSocket connection.
-- **Connected Mode (Multi-Device / LAN)**: Powered by a lightweight Node.js HTTP + WebSocket server (`npm start`). Defaults to localhost. Enable remote access only on a trusted private network.
+- **Connected Mode (Multi-Device / LAN)**: Powered by a lightweight Node.js HTTP + WebSocket server (`npm start`). Devices on the same private IPv4 subnet can control the match without a password. Use only on trusted networks.
 
 ### 3. Drift-Free Timestamp-Anchored Clock
 - Built with an anchor-timestamp model (`startedAt`, `baseSeconds`, `isRunning`) that eliminates clock drift across browser throttling, minimized tabs, and CPU spikes during video streaming.
@@ -100,7 +100,7 @@ footbball_scorebboard/
    ```
 4. Access from your browser:
    - **Local PC**: `http://localhost:8080`
-   - For optional LAN access, set `SCOREPULSE_LAN_PASSWORD` before starting the server. Open the printed LAN address and sign in as `operator` with that password. Use a unique password on a trusted private network only. HTTP does not encrypt credentials or match data.
+   - On another device, open a printed LAN Control or LAN Overlay link. Each private network interface gets its own pair. Keep this dev server running in one Terminal window and use the printed links in other windows. Do not start a second copy on port 8080. Restart after an IP change. Anyone on those subnets can edit the match. HTTP traffic is unencrypted.
    - Keep OBS and Control Room on `localhost` on the host computer. The server rejects cross-origin connections and limits each update to 32 MiB.
 
 The compiled dashboard is checked in. To edit it, use Node 22.12+ and run `npm ci` and `npm run build` after editing `studio/main.tsx`. Vite builds only `js/ui/studio.js`. The OBS page uses the existing renderer directly. Run `npm test` for regression checks.
@@ -134,18 +134,17 @@ You can force specific layout modes or chroma settings directly from the OBS sou
 
 ## Live desk
 
-Open `control.html#desk` and keep `scoreboard.html` in OBS. Refresh both pages after an upgrade between matches. Program renders the current app output locally. It cannot confirm what OBS is streaming.
+Open `control.html#desk` and keep `scoreboard.html` in OBS. Refresh both pages after an upgrade between matches.
 
-- Select a layer or prepare one event with Goal, Card, Substitution or VAR. Green buttons indicate preview visibility. Red dots show program visibility. A second event replaces the first draft.
-- **TAKE** (F8) publishes the pending layers and event together. **CUT** (F9) skips transitions. Escape cancels the dialog or discards the draft.
-- **OUT** (F10) dismisses the current event banner. To remove a persistent layer, deselect it and press TAKE. **Hide all** immediately hides all layers and clears the banner. Undo restores the previous state.
-- Clock, score corrections and stats act immediately. Use Space to run or pause, H/A to increase home/away scores and Shift+H/A to decrease. G opens the home goal dialog. Use Cmd/Ctrl+Z for undo. Changing the period resets the clock to the period start.
+- Layer buttons, packages and VAR go live immediately. Goal, card and substitution dialogs publish on **Show live**. Escape closes the dialog without sending.
+- **OUT** (F10) dismisses the event banner. **Hide all** immediately hides all layers and clears the banner. Undo restores the previous state.
+- Clock, score corrections and stats act immediately. Click the clock to enter exact minutes and seconds. Use ±1s/±10s to correct a live clock without stopping it, or Reset to return to the selected period start. Use Space to run or pause, H/A to increase home/away scores and Shift+H/A to decrease. G opens the home goal dialog. Use Cmd/Ctrl+Z for undo. Changing the period resets the clock to the period start.
 - Use Settings for crests, manual clock entry and graphic offsets. Other studio pages still apply changes directly.
 
 ### Packages and layers
 
-- Preview **Compact TV** or **Midnight TV** in Live Desk, then press TAKE or CUT. These packages reuse existing templates and palettes. **Per layer** restores the individual settings. A theme in the OBS URL takes precedence over the package palette.
-- **Banner** defaults to Manual OUT. A timed banner starts counting down on TAKE or CUT. In Graphics, **Hide after** controls each layer separately (0 for manual, up to 300 seconds). Reconnecting keeps the original deadline.
+- Select [Apex Football](docs/Apex-Football.png), Compact TV or Midnight TV in Live Desk to change the package immediately. A theme chosen in Themes or Graphics overrides the package design for that layer until the next package change. **Per layer** uses saved layer designs. An explicit theme in the OBS URL still takes precedence.
+- **Banner** defaults to Manual OUT. A timed banner starts counting down when published. In Graphics, **Hide after** controls each layer separately (0 for manual, up to 300 seconds). Reconnecting keeps the original deadline.
 - Bringing a layer on air replaces any visible layer at the same anchor and X/Y offsets unless either allows overlap. Higher priority draws in front. Check Preview for partial overlaps at different offsets.
 - The transparent 1920 × 1080 canvas scales uniformly to fit the source. Use a 16:9 OBS browser source to fill the frame.
 
@@ -161,7 +160,7 @@ Verifies:
 - Monotonic clock math and background tab throttle drift resilience (`tests/test-timer.js`)
 - Score adjustment, own-goal routing, undo stack, and state migrations (`tests/test-state.js`)
 - Round-robin fixtures and points table calculations (`tests/test-tournament.js`)
-- Package preview, layer conflicts, timed playout and canvas scaling (`tests/test-engine.js`)
+- Package switching, layer conflicts, timed playout and canvas scaling (`tests/test-engine.js`)
 
 ---
 

@@ -653,11 +653,11 @@
                     <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs pt-2 border-t border-slate-800">
                         <label class="flex items-center space-x-2 cursor-pointer bg-slate-800/60 p-2 rounded-lg">
                             <input type="checkbox" id="toggle-showLogos" onchange="handleBoolUpdate('showLogos', this.checked)" checked>
-                            <span>Flag Wings</span>
+                            <span>Team logos &amp; flags</span>
                         </label>
                         <label class="flex items-center space-x-2 cursor-pointer bg-slate-800/60 p-2 rounded-lg">
                             <input type="checkbox" id="toggle-showCenterBadge" onchange="handleBoolUpdate('showCenterBadge', this.checked)" checked>
-                            <span>Center Badge</span>
+                            <span>Tournament badge</span>
                         </label>
                         <label class="flex items-center space-x-2 cursor-pointer bg-slate-800/60 p-2 rounded-lg">
                             <input type="checkbox" id="toggle-showTimer" onchange="handleBoolUpdate('showTimer', this.checked)" checked>
@@ -737,9 +737,9 @@
     </main>
 
     <!-- MODAL 1: GOAL LOGGER (WITH SQUAD PICKER) -->
-    <div role="dialog" aria-modal="true" aria-label="Prepare goal" id="goal-modal" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    <div role="dialog" aria-modal="true" aria-label="Record goal" id="goal-modal" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
         <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
-            <h3 class="text-xl font-black text-amber-400">Prepare goal</h3>
+            <h3 class="text-xl font-black text-amber-400">Record goal</h3>
             <input type="hidden" id="modal-goal-team" value="home">
             <div class="grid grid-cols-2 gap-2">
                 <button type="button" onclick="setGoalModalTeam('home')" id="goal-team-btn-home" class="py-2 rounded-lg font-bold text-xs border border-emerald-500 bg-emerald-500/20 text-emerald-400">Home Team</button>
@@ -758,13 +758,13 @@
             </select>
             <div class="flex justify-end gap-3 pt-3 border-t border-slate-800">
                 <button onclick="closeModal('goal-modal')" class="px-4 py-2 text-slate-400 font-bold text-xs">Cancel</button>
-                <button onclick="submitGoalModal()" class="tactile-btn px-6 py-2.5 rounded-lg bg-amber-500 text-black font-black text-sm uppercase">Send to preview</button>
+                <button onclick="submitGoalModal()" class="tactile-btn px-6 py-2.5 rounded-lg bg-amber-500 text-black font-black text-sm uppercase">Show live</button>
             </div>
         </div>
     </div>
 
     <!-- MODAL 2: CARD LOGGER (WITH SQUAD PICKER) -->
-    <div role="dialog" aria-modal="true" aria-label="Prepare card" id="card-modal" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    <div role="dialog" aria-modal="true" aria-label="Record card" id="card-modal" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
         <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
             <h3 id="card-modal-title" class="text-xl font-black text-amber-400">🟨 LOG CARD</h3>
             <input type="hidden" id="modal-card-type" value="yellow_card">
@@ -777,15 +777,15 @@
             <input type="text" id="card-reason" placeholder="Reason (Optional)" class="w-full p-2.5 rounded-lg bg-slate-800 border border-slate-700 text-white text-sm">
             <div class="flex justify-end gap-3 pt-3 border-t border-slate-800">
                 <button onclick="closeModal('card-modal')" class="px-4 py-2 text-slate-400 font-bold text-xs">Cancel</button>
-                <button onclick="submitCardModal()" class="tactile-btn px-6 py-2.5 rounded-lg bg-amber-500 text-black font-black text-sm uppercase">Send to preview</button>
+                <button onclick="submitCardModal()" class="tactile-btn px-6 py-2.5 rounded-lg bg-amber-500 text-black font-black text-sm uppercase">Show live</button>
             </div>
         </div>
     </div>
 
     <!-- MODAL 3: SUBSTITUTION (WITH SQUAD PICKER) -->
-    <div role="dialog" aria-modal="true" aria-label="Prepare sub" id="sub-modal" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    <div role="dialog" aria-modal="true" aria-label="Record sub" id="sub-modal" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
         <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
-            <h3 class="text-xl font-black text-cyan-400">Prepare substitution</h3>
+            <h3 class="text-xl font-black text-cyan-400">Record substitution</h3>
             <select id="sub-team-select" onchange="refreshSubPlayerSelects()" class="w-full p-2.5 rounded-lg bg-slate-800 border border-slate-700 text-white text-sm">
                 <option value="home">Home Team</option>
                 <option value="away">Away Team</option>
@@ -802,7 +802,7 @@
             </div>
             <div class="flex justify-end gap-3 pt-3 border-t border-slate-800">
                 <button onclick="closeModal('sub-modal')" class="px-4 py-2 text-slate-400 font-bold text-xs">Cancel</button>
-                <button onclick="submitSubModal()" class="tactile-btn px-6 py-2.5 rounded-lg bg-cyan-500 text-black font-black text-sm uppercase">Send to preview</button>
+                <button onclick="submitSubModal()" class="tactile-btn px-6 py-2.5 rounded-lg bg-cyan-500 text-black font-black text-sm uppercase">Show live</button>
             </div>
         </div>
     </div>

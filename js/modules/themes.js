@@ -1,6 +1,6 @@
 /**
  * Real-TV Sports Broadcasting Theme Library
- * 14 customizable broadcast presets + merge/override helpers.
+ * Customizable broadcast presets + merge/override helpers.
  */
 
 (function (root, factory) {
@@ -383,9 +383,24 @@
         }
     };
 
+    DEFAULT_THEMES.apex = {
+        ...DEFAULT_THEMES.championship_tv,
+        name: 'Apex Football', bgColor: '#101832', boxBgColor: '#263456',
+        rowBgColor: '#192647', textColor: '#f7faff', accentColor: '#63ffcd',
+        homeBarColor: '#101832', awayBarColor: '#101832',
+        scoreBoxBgColor: '#63ffcd', scoreTextColor: '#08162d',
+        centerBgColor: '#63ffcd', centerTextColor: '#08162d',
+        centerBrandLeftColor: '#08162d', timerBgColor: '#f7faff', timerTextColor: '#101832',
+        trimColor: '#a89aff', bgOpacity: 1, borderRadius: '3px'
+    };
+
     // Packages bind layouts and motion to a shared palette. Per-layer mode uses saved scene settings.
     const PACKAGES = {
         individual: { name: 'Per layer' },
+        apex: {
+            name: 'Apex Football', themeId: 'apex', transition: 'wipe-skew',
+            templates: { compact_bug: 'score_bug' }, graphicTransition: 'wipe-skew'
+        },
         compact: {
             name: 'Compact TV', themeId: 'championship_tv', transition: 'slide-up',
             templates: { score_bug: 'compact_bug' }, graphicTransition: 'slide-down'

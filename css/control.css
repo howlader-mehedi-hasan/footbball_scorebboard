@@ -260,7 +260,7 @@ button:hover, a:hover{filter:brightness(1.15)}
 }
 .desk button:enabled:hover,.desk a:hover{border-color:var(--accent)}
 .desk button:disabled{opacity:.5;cursor:default}
-.score-strip,.desk-events,.desk-bottom article,.switcher,#desk-stats,.screens section{
+.score-strip,.desk-events,.desk-bottom article,.switcher,#desk-stats{
     background:var(--panel);border:1px solid var(--line);border-radius:12px;min-width:0
 }
 .score-strip{display:grid;grid-template-columns:1fr auto 1fr;padding:14px 24px;gap:22px}
@@ -281,29 +281,18 @@ button:hover, a:hover{filter:brightness(1.15)}
 .desk-events i{width:11px;height:15px;background:#f3bf43;border-radius:2px}
 .desk-events .red-card{background:#f3485c}
 .desk-events a{margin-left:auto;color:var(--muted);background:none}
-.screens,.desk-bottom{display:grid;grid-template-columns:1fr 1fr;gap:14px}
-.screens section{overflow:hidden}
-.screens h3,.desk-bottom h3{padding:9px 15px;margin:0}
-.screens h3 b{text-transform:uppercase;font-size:12px;letter-spacing:1.25px}
-.screens h3 strong{white-space:nowrap}
-.screens h3 span,.desk-bottom h3 span{font-size:12px;color:var(--muted);margin-left:auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.screens .pv{border-color:#35ba8a}
-.screens .pg{border-color:#e95163}
-.pv h3 b{color:var(--accent)}
-.pg h3 b,.desk .panic{color:var(--air)}
-.ui-light :is(.pg h3 b,.desk .panic){color:#bc1f3d}
-.desk-canvas{display:flex;align-items:center;justify-content:center;width:100%;height:100%;pointer-events:none;color:#fff;color-scheme:dark}
-.desk .preview-box{max-height:38vh;max-width:67.55vh;margin:auto}
-.switcher{justify-content:center}
+.desk-bottom{display:grid;grid-template-columns:1.75fr 1fr;gap:14px}
+.desk-bottom h3{padding:9px 15px;margin:0}
+.desk-bottom h3 span{font-size:12px;color:var(--muted);margin-left:auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.desk .panic{color:var(--air)}
+.ui-light .desk .panic{color:#bc1f3d}
+.switcher [role=status]{margin-right:auto;overflow-wrap:anywhere}
 .switcher button{min-height:40px;min-width:120px}
 .switcher kbd{opacity:.75;font-size:11px}
-.switcher .take{background:var(--cue);color:#08271c;border:0;min-width:180px}
-.switcher .panic{background:#f3485c13;border-color:#e9516366;margin-left:auto}
-.desk-bottom{grid-template-columns:1.75fr 1fr}
+.switcher .panic{background:#f3485c13;border-color:#e9516366}
 .desk-layers{display:grid;grid-template-columns:repeat(auto-fit,minmax(153px,1fr));gap:6px;padding:0 14px 14px}
 .desk-layers button{font-size:12px;min-height:32px;justify-content:start;text-align:left;padding:5px 9px;color:var(--muted)}
 .desk-layers button[aria-pressed=true]{background:var(--soft);color:var(--accent)}
-.desk-layers button.queued{border-color:var(--accent);border-style:dashed}
 .desk-layers i{flex:none;background:var(--line);border-radius:50%;width:7px;height:7px}
 .desk-layers i.lit{background:var(--air)}
 .desk-bottom ol{overflow:auto;max-height:132px}
@@ -323,11 +312,11 @@ button:hover, a:hover{filter:brightness(1.15)}
     .desk-events button,.desk-events a{padding:6px 8px}
 }
 @container(max-width:800px){
-    .desk-bottom,.screens{grid-template-columns:minmax(0,1fr)}
+    .desk-bottom{grid-template-columns:minmax(0,1fr)}
     .score-strip{grid-template-columns:1fr 1fr}
     .desk-clock{grid-row:2;grid-column:span 2;display:flex;flex-wrap:wrap;justify-content:center;gap:12px;border:0}
     .switcher{gap:6px;padding:8px}
-    .switcher button,.switcher .take{min-width:0;padding-inline:9px;flex:1}
+    .switcher button{min-width:0;padding-inline:9px;flex:1}
     .switcher kbd{display:none}
     .desk-events a{margin:0}
 }
@@ -344,14 +333,12 @@ button:hover, a:hover{filter:brightness(1.15)}
 }
 .score-side .team span{border:1px solid var(--line)}
 .switcher [role=status]{font-size:12px;color:var(--muted)}
-.switcher:has(.take:enabled) [role=status]{color:var(--accent)}
 @container(max-width:840px){
     .switcher [role=status]{display:none}
     .switcher{position:sticky;bottom:5px;z-index:10}
 }
 @container(max-width:530px){.desk-events a{grid-column:span 2}}
 @media(max-height:780px) and (min-width:1051px){
-    .desk .preview-box{max-height:32vh;max-width:56.89vh}
     .desk{gap:8px}
     .score-strip,.desk-events,.switcher{padding-block:6px}
 }

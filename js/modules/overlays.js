@@ -41,6 +41,12 @@
             this._lastLogoCache = { home: null, away: null, center: null };
         }
 
+        static logoSource(logo) {
+            const flag = FLAG_SVGS[logo];
+            if (!flag || typeof flag !== 'string') return logo;
+            return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(flag.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" '));
+        }
+
         static fit(width, height) {
             return Math.min(width / 1920, height / 1080);
         }
@@ -132,7 +138,7 @@
                     continue;
                 }
 
-                const data = { ...state, ...state.themes?.[sc.themeId], ...sc.overrides };
+                const data = { ...state, ...state.themes?.[sc.themeId], ...sc.overrides, themePreset: sc.themeId };
                 layer.renderLayer(sc.template, data, timerFormat);
                 if (!first && !layer.visible) {
                     el.className = classes + ' is-off-air';
@@ -145,7 +151,8 @@
 
         renderLayer(template, data, timerFormat) {
             const el = this.container;
-            const signature = [template, data.showLogos, data.showCenterBadge, data.showTimer, Number(data.slantAngle) === 0].join('|');
+            el.dataset.theme = data.themePreset;
+            const signature = [template, data.themePreset === 'apex', data.showLogos, data.showCenterBadge, data.showTimer, Number(data.slantAngle) === 0].join('|');
             if (signature !== this._mountedSignature) {
                 this.dispose();
                 el.innerHTML = this._buildTemplateForScene(template, data);
@@ -162,7 +169,7 @@
             const showCenter = state.showCenterBadge !== false;
             const showTimer = state.showTimer !== false;
             const isStraight = Number(state.slantAngle) === 0;
-            const signature = `single|${mode}|${showLogos}|${showCenter}|${showTimer}|${isStraight}`;
+            const signature = `single|${mode}|${state.themePreset === 'apex'}|${showLogos}|${showCenter}|${showTimer}|${isStraight}`;
 
             if (this._mountedSignature !== signature) {
                 this.dispose();
@@ -174,6 +181,7 @@
 
             const stage = this._q('[data-role="scene-stage"]');
             if (stage) {
+                stage.dataset.theme = state.themePreset;
                 const tx = state.sceneTransition || 'wipe-skew';
                 const isVisible = state.sceneVisible !== false;
                 stage.className = `scene-stage pos-${state.overlayPosition || 'top_center'} tx-${tx} ${isVisible ? 'is-on-air' : 'is-off-air'}`;
@@ -184,6 +192,7 @@
         _buildTemplateForScene(template, state) {
             switch (template) {
                 case 'score_bug':
+                    if (state.themePreset === 'apex') return this._buildApexBug(state);
                     return this._buildChampionshipBarHTML(state);
                 case 'compact_bug':
                     return this._buildCompactBugHTML(state);
@@ -307,18 +316,16 @@
             }
 
             // Logos / Flags (only update DOM when logo key actually changes)
-            const homeLogoKey = `${state.homeLogo || ''}|${state.homeColor || ''}|${homeLabel}`;
-            if (this._lastLogoCache.home !== homeLogoKey) {
-                const media = this._renderWingMedia(state.homeLogo, state.homeColor, homeLabel);
-                this.container.querySelectorAll('[data-role="home-wing-media"]').forEach(el => el.innerHTML = media);
-                this._lastLogoCache.home = homeLogoKey;
-            }
-
-            const awayLogoKey = `${state.awayLogo || ''}|${state.awayColor || ''}|${awayLabel}`;
-            if (this._lastLogoCache.away !== awayLogoKey) {
-                const media = this._renderWingMedia(state.awayLogo, state.awayColor, awayLabel);
-                this.container.querySelectorAll('[data-role="away-wing-media"]').forEach(el => el.innerHTML = media);
-                this._lastLogoCache.away = awayLogoKey;
+            for (const side of ['home','away']) {
+                const logo = state[side + 'Logo'];
+                const color = state[side + 'Color'];
+                const label = side === 'home' ? homeLabel : awayLabel;
+                const key = `${logo || ''}|${color || ''}|${label}`;
+                if (this._lastLogoCache[side] === key) continue;
+                const el = this._q(`[data-role="${side}-wing-media"]`);
+                if (el) el.innerHTML = logo || !el.classList.contains('crest-only')
+                    ? this._renderWingMedia(logo, color, label) : '';
+                this._lastLogoCache[side] = key;
             }
 
             const showFootball = state.showCenterFootball !== false;
@@ -328,6 +335,8 @@
             });
             const centerBadgeKey = `${state.centerLogo || ''}|${state.centerBrandLeft || ''}|${state.centerBrandRight || ''}|${state.centerTitle || ''}|${state.centerSubtitle || ''}|${showFootball}`;
             if (this._lastLogoCache.center !== centerBadgeKey) {
+                const badge = this._q('[data-role="bug-brand"]');
+                if (badge) badge.innerHTML = state.centerLogo ? `<img src="${this._escape(state.centerLogo)}" alt="">` : '';
                 const footballSVG = showFootball ? `
                     <svg class="cb-football-icon" viewBox="0 0 64 64" aria-hidden="true">
                         <circle cx="32" cy="32" r="29" fill="var(--center-bg, #ffffff)" stroke="var(--center-brand-left, #0077cc)" stroke-width="3.5"/>
@@ -479,6 +488,23 @@
             `;
         }
 
+        _buildApexBug(state) {
+            const team = side => `
+                <div class="apex-team ${side}">
+                    ${state.showLogos !== false ? `<span class="crest-only" data-role="${side}-wing-media"></span>` : ''}
+                    <b data-bind="${side}Code"></b>
+                </div>`;
+            return `<div class="apex-bug">
+                ${state.showCenterBadge !== false ? '<span data-role="bug-brand"></span>' : ''}
+                ${team('home')}
+                <div class="apex-score"><b data-bind="homeScore"></b><i></i><b data-bind="awayScore"></b></div>
+                ${team('away')}
+                ${state.showTimer === false ? '' : `<div class="apex-time">
+                    <span data-bind="periodCode"></span><b data-bind="timer"></b><span data-bind="stoppage"></span>
+                </div>`}
+            </div>`;
+        }
+
         // --- Template 1: Championship TV Horizontal Broadcast Bar ---
         _buildChampionshipBarHTML(state) {
             const showLogos = state.showLogos !== false;
@@ -520,10 +546,12 @@
         }
 
         // --- Template 2: Compact Corner Pill ---
-        _buildCompactBugHTML() {
+        _buildCompactBugHTML(state) {
+            const crest = side => state.showLogos === false ? '' : `<span class="crest-only" data-role="${side}-wing-media"></span>`;
             return `
                 <div class="layout-score-bug">
-                    <div class="bug-team home"><span data-bind="homeCode">HOM</span></div>
+                    ${state.showCenterBadge !== false ? '<span data-role="bug-brand"></span>' : ''}
+                    <div class="bug-team home">${crest('home')}<span data-bind="homeCode">HOM</span></div>
                     <div class="bug-score" data-bind="homeScore">0</div>
                     <div class="bug-clock-container">
                         <span class="bug-period" data-bind="periodLabel">1st Half</span>
@@ -533,7 +561,7 @@
                         </div>
                     </div>
                     <div class="bug-score" data-bind="awayScore">0</div>
-                    <div class="bug-team away"><span data-bind="awayCode">AWY</span></div>
+                    <div class="bug-team away"><span data-bind="awayCode">AWY</span>${crest('away')}</div>
                 </div>
             `;
         }
@@ -597,7 +625,7 @@
             return `
                 <div class="lineup-player-row">
                     <div class="flex items-center min-w-0 flex-1">
-                        <span class="lineup-jersey flex-shrink-0">${p.number}</span>
+                        <span class="lineup-jersey flex-shrink-0">${this._escape(p.number)}</span>
                         <span class="truncate">${this._escape(p.name)}${p.captain ? ' <strong style="color:var(--overlay-accent);">(C)</strong>' : ''}</span>
                         ${badges ? `<span class="ml-1.5 text-xs flex-shrink-0">${badges}</span>` : ''}
                     </div>
@@ -773,7 +801,7 @@
         // --- Template 6: Match Statistics Card ---
         _buildStatsCardHTML() {
             return `
-                <div class="layout-lower-third" style="max-width: 900px;">
+                <div class="layout-lower-third match-stats" style="max-width: 900px;">
                     <div class="l3-header">
                         <span>MATCH STATISTICS</span>
                         <span><span data-bind="homeName">Home</span> vs <span data-bind="awayName">Away</span></span>
@@ -799,13 +827,13 @@
             ];
             container.innerHTML = rows.map(r => `
                 <div class="flex justify-between font-bold mb-1">
-                    <span>${r.h}</span>
+                    <span>${this._escape(r.h)}</span>
                     <span class="opacity-75 uppercase text-xs tracking-wider">${r.label}</span>
-                    <span>${r.a}</span>
+                    <span>${this._escape(r.a)}</span>
                 </div>
                 <div class="stats-comparison-bar">
-                    <div class="stats-bar-home" style="width: ${r.hw}%;"></div>
-                    <div class="stats-bar-away" style="width: ${r.aw}%;"></div>
+                    <div class="stats-bar-home" style="width: ${Math.max(0, Math.min(100, Number(r.hw) || 0))}%;"></div>
+                    <div class="stats-bar-away" style="width: ${Math.max(0, Math.min(100, Number(r.aw) || 0))}%;"></div>
                 </div>
             `).join('');
         }
@@ -996,6 +1024,20 @@
         }
 
         // --- Scoped Event Popups (Goal, Card, Sub, Player Spotlight) ---
+        _apexEvent(g) {
+            const text = value => this._escape(value);
+            const minute = g.minute != null && g.minute !== '' ? `<b>${text(g.minute)}′</b>` : '';
+            const player = g.playerIn || g.playerOut
+                ? `<strong><em>IN</em>${text(g.playerIn)}</strong><strong><em>OUT</em>${text(g.playerOut)}</strong>`
+                : g.player ? `<strong>${text(g.player)}</strong>` : '';
+            const notes = [g.assist && 'Assist · ' + g.assist, g.detail].filter(Boolean).join('  /  ');
+            return `<div class="apex-label"><i></i>${text(g.title || 'Match event')}</div>
+                <div class="apex-detail">
+                    <div class="apex-meta">${minute}${text(g.teamName)}</div>
+                    ${player}${notes ? `<small>${text(notes)}</small>` : ''}
+                </div>`;
+        }
+
         _renderActiveGraphic(graphic, state = {}) {
             const slot = this._q('[data-role="graphic-slot"]');
             if (!slot) return;
@@ -1021,7 +1063,8 @@
                 return;
             }
 
-            if (this._lastGraphicId === graphic.id) {
+            const apex = state.themePreset === 'apex';
+            if (this._lastGraphicId === graphic.id && this._lastApex === apex) {
                 const existing = slot.querySelector ? slot.querySelector('.broadcast-event-banner') : null;
                 if (existing && state.graphicTransition) {
                     existing.className = `broadcast-event-banner tx-${this._escape(state.graphicTransition)}`;
@@ -1029,7 +1072,25 @@
                 return; // Already animating this graphic
             }
             this._lastGraphicId = graphic.id;
+            this._lastApex = apex;
+            const gfxTx = this._escape(state.graphicTransition || 'slide-down');
+            slot.innerHTML = apex
+                ? `<div class="broadcast-event-banner tx-${gfxTx} is-entering" data-apex="${this._escape(graphic.type)}">${this._apexEvent(graphic)}</div>`
+                : this._standardEvent(graphic, gfxTx);
 
+            const mountedBanner = slot.querySelector ? slot.querySelector('.broadcast-event-banner') : null;
+            if (mountedBanner) {
+                void mountedBanner.offsetWidth;
+                mountedBanner.classList.remove('is-entering');
+            }
+
+            if (this.activeGraphicTimer) {
+                clearTimeout(this.activeGraphicTimer);
+                this.activeGraphicTimer = null;
+            }
+        }
+
+        _standardEvent(graphic, gfxTx) {
             const badgeClass = (graphic.type === 'goal' || graphic.type === 'penalty') ? 'goal'
                 : (graphic.type === 'red_card' ? 'red_card'
                 : (graphic.type === 'yellow_card' ? 'yellow_card'
@@ -1063,8 +1124,7 @@
                 }
             }
 
-            const gfxTx = this._escape(state.graphicTransition || 'slide-down');
-            slot.innerHTML = `
+            return `
                 <div class="broadcast-event-banner tx-${gfxTx} is-entering" style="border-color: ${this._escape(borderColor)};">
                     <div class="event-banner-badge ${badgeClass}">
                         <span>${iconHtml}</span>
@@ -1077,16 +1137,6 @@
                     </div>
                 </div>
             `;
-            const mountedBanner = slot.querySelector ? slot.querySelector('.broadcast-event-banner') : null;
-            if (mountedBanner) {
-                void mountedBanner.offsetWidth;
-                mountedBanner.classList.remove('is-entering');
-            }
-
-            if (this.activeGraphicTimer) {
-                clearTimeout(this.activeGraphicTimer);
-                this.activeGraphicTimer = null;
-            }
         }
 
         _escape(str) {

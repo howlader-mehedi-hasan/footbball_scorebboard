@@ -173,8 +173,7 @@
             const container = document.getElementById('scene-deck-grid');
             const quickBar = document.getElementById('quick-scene-switches');
             const singleUrlInput = document.getElementById('single-obs-url-input');
-            const themes = root.stateManager.getThemes();
-            const scenes = root.stateManager.getScenes();
+            const {themes, scenes} = root.stateManager.resolveRenderState();
             const chroma = root.stateManager.state.chromaKey || 'transparent';
             const singleUrl = buildSingleObsUrl(chroma);
 

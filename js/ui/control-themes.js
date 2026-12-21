@@ -34,7 +34,7 @@
 
         getSelectedKey() {
             const scene = this.getActiveScene();
-            return (scene && scene.themeId) || root.stateManager.state.themePreset || 'championship_tv';
+            return root.stateManager.resolveRenderState(scene.id).themePreset;
         },
 
         switchTargetScene(sceneId) {
@@ -42,13 +42,8 @@
         },
 
         selectTheme(key) {
-            const activeId = root.stateManager.state.activeSceneId || 'scorebug';
-            const sc = root.stateManager.getScene(activeId);
-            if (sc) sc.overrides = {};
+            const activeId = this.getActiveScene().id;
             root.stateManager.upsertScene(activeId, { themeId: key });
-            if (activeId === 'scorebug') {
-                root.stateManager.applyTheme(key);
-            }
             if (typeof root.showToast === 'function') {
                 const t = root.stateManager.getThemes()[key];
                 root.showToast(`Applied "${t ? t.name : key}" to ${activeId}`);
@@ -99,7 +94,7 @@
             const scenes = root.stateManager.getScenes();
             const activeScene = this.getActiveScene();
             const activeSceneId = activeScene.id;
-            const currentKey = this.getSelectedKey();
+            const currentKey = output.scenes[activeSceneId].themeId;
             const currentTx = (activeScene && activeScene.transition) || 'wipe-skew';
 
             // Target Scene selector inside Design & Themes tab
@@ -142,7 +137,7 @@
                     box.nextElementSibling.firstElementChild.textContent = theme.name;
                     const layer = box.firstElementChild;
                     const renderer = new root.OverlayRenderer(layer, {isPreview: true});
-                    renderer.renderLayer(activeScene.template, {...output, ...theme}, timer);
+                    renderer.renderLayer(activeScene.template, {...output, ...theme, themePreset: keys[i]}, timer);
                     // A thumbnail only needs one frame of the clock or logo rotation.
                     renderer.dispose();
                     this.sizeObserver.observe(box);

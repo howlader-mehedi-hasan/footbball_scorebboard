@@ -486,7 +486,6 @@
         }
 
         // --- Event Logging (with Automatic Roster & Stat Attribution) ---
-        // Preview and TAKE use the same scoring rules without publishing a draft.
         projectEvent(event) {
             const team = event.team || 'home';
             const roster = this._getRoster(team).map(player => ({ ...player }));
@@ -681,15 +680,17 @@
                 x: patch.x !== undefined ? Number(patch.x) : (existing.x !== undefined ? Number(existing.x) : 0),
                 y: patch.y !== undefined ? Number(patch.y) : (existing.y !== undefined ? Number(existing.y) : 0),
                 scale: patch.scale !== undefined ? Number(patch.scale) : (existing.scale !== undefined ? Number(existing.scale) : 1.0),
-                overrides: { ...(existing.overrides || {}), ...(patch.overrides || {}) }
+                overrides: { ...(patch.themeId ? {} : existing.overrides), ...patch.overrides }
             };
             const current = scenes[sceneId];
+            if (patch.themeId) current.useOwnTheme = this.state.packageId !== 'individual';
             if ('priority' in patch) current.priority = Math.min(100, Math.max(0, Math.round(Number(patch.priority) || 0)));
             if ('durationSec' in patch) current.durationSec = Math.min(300, Math.max(0, Math.round(Number(patch.durationSec) || 0)));
             if (isNew || 'visible' in patch || 'durationSec' in patch) {
                 this.state.scenes = this.projectLayers([[sceneId, current.visible !== false]], false, scenes);
             }
-            this.notify(true);
+            if (sceneId === 'scorebug' && patch.themeId) this.applyTheme(patch.themeId, false);
+            else this.notify(true);
             return this.state.scenes[sceneId];
         }
 
@@ -719,10 +720,12 @@
                 ? BroadcastThemes.PACKAGES[base.packageId] : BroadcastThemes.PACKAGES.individual;
             const scenes = {};
             for (const [id, scene] of Object.entries(base.scenes)) {
+                // An explicit layer design wins until the operator changes packages.
+                const design = scene.useOwnTheme ? {} : pack;
                 scenes[id] = {
                     ...scene,
-                    themeId: BroadcastThemes.resolveThemeKey(urlOverrides.theme || pack.themeId || scene.themeId),
-                    template: pack.templates?.[scene.template] || scene.template,
+                    themeId: BroadcastThemes.resolveThemeKey(urlOverrides.theme || design.themeId || scene.themeId),
+                    template: design.templates?.[scene.template] || scene.template,
                     transition: pack.transition || scene.transition,
                     priority: Math.max(0, Math.min(100, Number(scene.priority ?? 10) || 0))
                 };
@@ -805,11 +808,11 @@
             return themes;
         }
 
-        applyTheme(themeKey) {
+        applyTheme(themeKey, recordHistory = true) {
             const resolvedKey = BroadcastThemes.resolveThemeKey(themeKey);
             const preset = this.getThemes()[resolvedKey];
             if (!preset) return;
-            this._pushHistory();
+            if (recordHistory) this._pushHistory();
             this.state.themePreset = resolvedKey;
             Object.assign(this.state, {
                 bgColor: preset.bgColor,

@@ -8,6 +8,7 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
+const { BlockList } = require('node:net');
 
 let WebSocket;
 try {
@@ -17,9 +18,18 @@ try {
 }
 
 const PORT = Number(process.env.PORT || 8080);
-const LAN_PASSWORD = process.env.SCOREPULSE_LAN_PASSWORD;
 const MAX_BYTES = 32 * 1024 * 1024;
-const localIp = getLocalNetworkIp();
+const privateIPv4 = new BlockList();
+privateIPv4.addSubnet('10.0.0.0', 8);
+privateIPv4.addSubnet('172.16.0.0', 12);
+privateIPv4.addSubnet('192.168.0.0', 16);
+const lans = new Map();
+for (const nic of Object.values(os.networkInterfaces()).flat()) {
+    if (nic.internal || nic.family !== 'IPv4' || !nic.cidr || !privateIPv4.check(nic.address)) continue;
+    const subnet = new BlockList();
+    subnet.addSubnet(nic.address, Number(nic.cidr.split('/')[1]));
+    lans.set(nic.address, subnet);
+}
 const PUBLIC_DIR = path.resolve(__dirname, '..');
 const STATE_FILE = path.join(__dirname, 'server_state.json');
 
@@ -69,10 +79,12 @@ function allowed(req) {
     const port = req.socket.localPort;
     const host = req.headers.host;
     if (req.headers.origin && req.headers.origin !== 'http://' + host) return false;
-    if (req.socket.remoteAddress === '127.0.0.1' &&
-        (host === 'localhost:' + port || host === '127.0.0.1:' + port)) return true;
-    return LAN_PASSWORD && host === localIp + ':' + port &&
-        req.headers.authorization === 'Basic ' + Buffer.from('operator:' + LAN_PASSWORD).toString('base64');
+    const {localAddress, remoteAddress} = req.socket;
+    if (localAddress === '127.0.0.1') {
+        return remoteAddress === '127.0.0.1' && (host === 'localhost:' + port || host === '127.0.0.1:' + port);
+    }
+    return host === localAddress + ':' + port && privateIPv4.check(remoteAddress) &&
+        lans.get(localAddress)?.check(remoteAddress);
 }
 
 function validObject(value) {
@@ -80,10 +92,7 @@ function validObject(value) {
 }
 
 const server = http.createServer(async (req, res) => {
-    if (!allowed(req)) {
-        if (LAN_PASSWORD) res.setHeader('WWW-Authenticate', 'Basic realm="ScorePulse"');
-        return res.writeHead(401).end();
-    }
+    if (!allowed(req)) return res.writeHead(403).end();
     let pathname;
     try {
         pathname = decodeURIComponent(req.url.split('?')[0]);
@@ -208,24 +217,23 @@ function broadcastWebSocket(data) {
     });
 }
 
-// Find local network IP for mobile/tablet remote access
-function getLocalNetworkIp() {
-    const interfaces = os.networkInterfaces();
-    for (const devName in interfaces) {
-        const iface = interfaces[devName];
-        for (let i = 0; i < iface.length; i++) {
-            const alias = iface[i];
-            if (alias.family === 'IPv4' && alias.address !== '127.0.0.1' && !alias.internal) {
-                return alias.address;
-            }
-        }
+server.on('error', error => {
+    if (error.code === 'EADDRINUSE') {
+        console.error(`Port ${PORT} is already in use. Stop the existing ScorePulse server or set PORT to use a different port.`);
+        process.exitCode = 1;
+        return;
     }
-    return 'localhost';
-}
+    throw error;
+});
 
-server.listen(PORT, LAN_PASSWORD ? '0.0.0.0' : '127.0.0.1', () => {
-    const base = 'http://localhost:' + server.address().port;
-    console.log('Control Room: ' + base + '/control.html');
-    console.log('OBS Overlay: ' + base + '/scoreboard.html');
-    if (LAN_PASSWORD) console.log('Trusted LAN: http://' + localIp + ':' + server.address().port);
+server.listen(PORT, lans.size ? '0.0.0.0' : '127.0.0.1', () => {
+    const port = server.address().port;
+    console.log(`Control Room: http://localhost:${port}/control.html`);
+    console.log(`OBS Overlay: http://localhost:${port}/scoreboard.html`);
+    for (const ip of lans.keys()) {
+        console.log(`LAN Control: http://${ip}:${port}/control.html`);
+        console.log(`LAN Overlay: http://${ip}:${port}/scoreboard.html`);
+    }
+    if (lans.size) console.log('No password. Devices on these subnets can control the match.');
+    else console.log('Local access only. Connect to a private LAN and restart for mobile access.');
 });

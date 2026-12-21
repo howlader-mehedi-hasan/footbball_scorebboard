@@ -18,9 +18,11 @@ export type Match = {
 type Clock = {display:string; periodLabel:string; isRunning:boolean; stoppageDisplay:string};
 declare global {
     interface Window {
-        stateManager:{state:Match; resolveRenderState():Match; subscribe(fn:(s:Match)=>void):()=>void; timer:{format():Clock}};
+        stateManager:{state:Match; update(patch:object):void; subscribe(fn:(s:Match)=>void):()=>void; timer:{format():Clock; setTime(minutes:number,seconds:number):void; toJSON():object}};
         syncClient:{status:string; onStatusChange(fn:(status:string)=>void):()=>void};
+        OverlayRenderer:{logoSource(logo:string):string};
         ControlScenes:{openSingleObsWindow():void};
+        adjustTimeSeconds(seconds:number):void; resetMatchClock():void;
         undoLastAction():void;
         setWorkspaceView(view:string):void;
     }
@@ -35,8 +37,8 @@ function route() {
 }
 function Team({name,logo,code}:{name:string;logo:string;code:string}) {
     const [failed,setFailed] = useState('');
-    const show = logo && logo !== failed && !logo.startsWith('flag:');
-    return <div className="team"><span>{show ? <img src={logo} alt="" onError={()=>setFailed(logo)}/> : code}</span>{name}</div>;
+    const show = logo && logo !== failed;
+    return <div className="team"><span>{show ? <img src={window.OverlayRenderer.logoSource(logo)} alt="" onError={()=>setFailed(logo)}/> : code}</span>{name}</div>;
 }
 function Dashboard({match:m}:{match:Match}) {
     const clock = window.stateManager.timer.format();
